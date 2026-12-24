@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors</title>
+<meta name="description" content="IR-HGP (CVPR 2026 Highlight) is a physically-aware Gaussian inverse rendering framework for relightable assets under high-illumination scenes, with a Hybrid Visibility Decomposition, a Generative Illumination Field Prior and Physics-Aware Radiance Correction.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors">
+<meta property="og:description" content="CVPR 2026 (Highlight). Official project page: method overview, interactive relighting, material decomposition and qualitative comparisons.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23245b9e'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EI%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#abstract">Skip to content</a>
+
+<header class="masthead">
+  <div class="container">
+    <p class="venue">CVPR 2026 &middot; Highlight</p>
+    <h1 class="title">IR-HGP: Physically-Aware Gaussian Inverse Rendering for <span class="nb">High-Illumination</span> Scenes via Generative Priors</h1>
+    <p class="authors">
+      <span class="author">Qingan Zhang</span><span class="sep">,</span>
+      <span class="author">Wensheng Li</span><span class="sep">,</span>
+      <span class="author">Chengying Gao<sup>*</sup></span>
+    </p>
+    <p class="affiliation">
+      Sun Yat-Sen University
+      <span class="footnote"><sup>*</sup>Corresponding author</span>
+    </p>
+    <ul class="navrow">
+      <li><a class="primary" href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html" target="_blank" rel="noopener">Paper</a></li>
+      <li><a href="https://openaccess.thecvf.com/content/CVPR2026/supplemental/Zhang_IR-HGP_Physically-Aware_Gaussian_CVPR_2026_supplemental.pdf" target="_blank" rel="noopener">Supplementary</a></li>
+      <li><a href="https://github.com/azureovo/IR-HGP" target="_blank" rel="noopener">Code</a></li>
+      <li><a href="https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0" target="_blank" rel="noopener">Checkpoints</a></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+  <!-- ================================================================ HERO -->
+  <section class="hero container" aria-label="Teaser">
+    <figure class="figure">
+      <img src="assets/paper/fig1_teaser.jpg" width="2000" height="638" alt="Paper Figure 1: three rows of high-illumination scenes (toaster under courtyard, helmet under bridge, ficus under fireplace), each showing the reconstructed environment map and a novel view for TensoIR, GS-IR, R3DG, DSDF, IR-HGP and ground truth.">
+      <figcaption><strong>Figure 1 from the paper.</strong> Under strongly illuminated HDR environments, IR-HGP reconstructs the environment map and the novel view of reflective objects more faithfully than TensoIR, GS-IR, R3DG and DSDF.</figcaption>
+    </figure>
+
+    <div class="videos">
+      <figure class="video-card">
+        <div class="video-frame">
+          <video id="vid-rot" muted loop playsinline preload="metadata" poster="assets/video/rotating_relight_poster.jpg" aria-label="Rotating-light relighting of the ficus scene with the released checkpoint">
+            <source src="assets/video/rotating_relight.mp4" type="video/mp4">
+          </video>
+          <button class="video-toggle" type="button" data-video="vid-rot" data-state="playing" aria-label="Pause video">
+            <svg class="icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="0.8" fill="currentColor"/><rect x="7" y="1" width="3" height="10" rx="0.8" fill="currentColor"/></svg>
+            <svg class="icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9a.6.6 0 0 0 .9.5l7-4.5a.6.6 0 0 0 0-1l-7-4.5A.6.6 0 0 0 3 1.5z" fill="currentColor"/></svg>
+            <span class="vt-label">Pause</span>
+          </button>
+        </div>
+        <figcaption><strong>Rotating-light relighting.</strong> The released ficus checkpoint rendered while an HDR environment rotates continuously around the scene (public implementation, 128 samples).</figcaption>
+      </figure>
+
+      <figure class="video-card">
+        <div class="video-frame">
+          <video id="vid-view" muted loop playsinline preload="metadata" poster="assets/video/continuous_view_poster.jpg" aria-label="Continuous novel-view rendering of the ficus scene with the released checkpoint">
+            <source src="assets/video/continuous_view.mp4" type="video/mp4">
+          </video>
+          <button class="video-toggle" type="button" data-video="vid-view" data-state="playing" aria-label="Pause video">
+            <svg class="icon-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="0.8" fill="currentColor"/><rect x="7" y="1" width="3" height="10" rx="0.8" fill="currentColor"/></svg>
+            <svg class="icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9a.6.6 0 0 0 .9.5l7-4.5a.6.6 0 0 0 0-1l-7-4.5A.6.6 0 0 0 3 1.5z" fill="currentColor"/></svg>
+            <span class="vt-label">Pause</span>
+          </button>
+        </div>
+        <figcaption><strong>Continuous novel view.</strong> A smooth orbit around the reconstructed ficus, showing view-consistent specular reflections (public implementation).</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ ABSTRACT -->
+  <section class="section" id="abstract">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">From the paper</p>
+        <h2>Abstract</h2>
+      </div>
+      <div class="prose abstract">
+        <p>Applying 3D Gaussian Splatting to inverse rendering, especially for relightable assets under high-illuminance conditions, remains challenging. Strong specular highlights and complex reflections complicate material&ndash;light disentanglement, often baking in shadows and losing specular detail. To address this, we introduce IR-HGP, a framework that achieves robust disentanglement using three synergistic modules: First, a <strong>Hybrid Visibility Decomposition</strong> module ensures physical visibility consistency. Second, a <strong>Generative Illumination Field Prior</strong> module infers detailed and high-dynamic range environmental lighting. Finally, a <strong>Physics-Aware Radiance Correction</strong> module stabilizes optimization and mitigates illumination artifacts. Our framework achieves state-of-the-art material recovery and relighting performance, outperforming existing methods under challenging illumination conditions. It reconstructs the view-dependent &ldquo;shiny&rdquo; appearance of reflective surfaces in real time, surpassing the limits of prior 3DGS-based inverse rendering methods.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== METHOD -->
+  <section class="section" id="method">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">From the paper</p>
+        <h2>Method Overview</h2>
+      </div>
+
+      <figure class="figure">
+        <img src="assets/paper/fig3_pipeline.png" width="1800" height="490" loading="lazy" alt="Paper Figure 3: overview of IR-HGP. Multi-view images are splatted into 2D Gaussian surfels and rasterized into albedo, roughness, metallic and normal maps; an explicit mesh gives a visibility sign through Hybrid Visibility Decomposition (HVD); a pretrained diffusion model provides an illumination prior through Generative Illumination Field Prior (GIFP); and a learnable tone curve performs Physics-Aware Radiance Correction (PARC) to stabilize the PBR rendering loss.">
+        <figcaption><strong>Figure 3 from the paper.</strong> IR-HGP combines 2D Gaussian surfels with an explicit proxy mesh (HVD), a generative prior on the HDR environment map (GIFP), and a learnable exposure/tone correction (PARC) for stable physically based inverse rendering.</figcaption>
+      </figure>
+
+      <div class="modules">
+        <article class="module">
+          <span class="tag">HVD</span>
+          <h3>Hybrid Visibility Decomposition</h3>
+          <p>The scene is represented by 2D Gaussian surfels for efficient rasterization and an explicit surface mesh periodically extracted by TSDF fusion. Ray-traced visibility from the mesh splits radiance into a physically occluded direct term and an indirect term.</p>
+        </article>
+        <article class="module">
+          <span class="tag">GIFP</span>
+          <h3>Generative Illumination Field Prior</h3>
+          <p>A pre-trained conditional diffusion model regularizes the learnable HDR environment map through score distillation, keeping the estimated illumination on the manifold of realistic HDR imagery instead of over-fitting the training views.</p>
+        </article>
+        <article class="module">
+          <span class="tag">PARC</span>
+          <h3>Physics-Aware Radiance Correction</h3>
+          <p>A single learnable exposure parameter maps rendered and target radiance through an ACES-based tone curve before the photometric loss is computed, which stabilizes optimization across the large dynamic range of HDR radiance and mitigates baked-in shadows.</p>
+        </article>
+      </div>
+
+      <p class="note"><strong>Relation to the paper.</strong> This page accompanies the official public implementation of IR-HGP. The released implementation uses a publicly available illumination prior based on LuxDiT in place of the original generative illumination model (GIFP), and some implementation and optimization details differ from those used in the paper. Figures and statements marked <em>from the paper</em> describe the original method and its results; the interactive results marked <em>public implementation</em> were rendered with the released v1.0.0 checkpoints on the ReCap RelightObj protocol and are not the paper&rsquo;s original tables.</p>
+    </div>
+  </section>
+
+  <!-- =========================================================== RELIGHTING -->
+  <section class="section" id="relighting">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Public implementation</p>
+        <h2>Interactive Relighting</h2>
+        <p class="lede">Choose an object and an HDR environment. All five images of an object are rendered from the same test camera and viewpoint, so only the illumination changes.</p>
+      </div>
+
+      <div class="panel">
+        <div class="relight">
+          <div>
+            <div class="stage">
+              <img id="relight-img" src="assets/relight/helmet_courtyard.jpg" width="300" height="300" alt="IR-HGP rendering of the helmet under courtyard illumination (public implementation).">
+            </div>
+            <p class="stage-caption" id="relight-caption"><strong>Helmet</strong> &middot; Courtyard lighting &mdash; relighting under an unseen environment &middot; IR-HGP (public implementation)</p>
+          </div>
+          <div class="relight-side">
+            <div class="control-row">
+              <span class="control-label" id="lbl-relight-object">Object</span>
+              <div class="seg" id="relight-objects" role="group" aria-labelledby="lbl-relight-object">
+                <button type="button" data-value="helmet">Helmet</button>
+                <button type="button" data-value="toaster">Toaster</button>
+                <button type="button" data-value="musclecar">Musclecar</button>
+                <button type="button" data-value="ficus">Ficus</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="control-label" id="lbl-relight-light">Lighting</span>
+              <div class="seg" id="relight-lights" role="group" aria-labelledby="lbl-relight-light">
+                <button type="button" data-value="fireplace">Fireplace</button>
+                <button type="button" data-value="courtyard">Courtyard</button>
+                <button type="button" data-value="forest">Forest</button>
+                <button type="button" data-value="snow">Snow</button>
+                <button type="button" data-value="sunset">Sunset</button>
+              </div>
+            </div>
+            <p class="hint">Fireplace is the training illumination of the released models (novel view); courtyard, forest, snow and sunset are unseen HDR environments paired with test images in ReCap RelightObj. Each image is a 300&times;300 cell of the evaluation release.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MATERIAL -->
+  <section class="section" id="materials">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Public implementation</p>
+        <h2>Material Decomposition</h2>
+        <p class="lede">Estimated material and shading maps of the released checkpoints at a fixed test view. These are network estimates, not ground truth.</p>
+      </div>
+
+      <div class="control-row" style="justify-content:center">
+        <span class="control-label" id="lbl-material-object">Object</span>
+        <div class="seg" id="material-objects" role="group" aria-labelledby="lbl-material-object">
+          <button type="button" data-value="helmet">Helmet</button>
+          <button type="button" data-value="toaster">Toaster</button>
+          <button type="button" data-value="musclecar">Musclecar</button>
+          <button type="button" data-value="ficus">Ficus</button>
+        </div>
+      </div>
+
+      <div class="material-grid" id="material-grid">
+        <figure class="mtile">
+          <div class="frame"><img data-map="albedo" src="assets/material/helmet_albedo.jpg" width="560" height="560" loading="lazy" alt="Albedo map of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Albedo<span>base colour</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="roughness" src="assets/material/helmet_roughness.jpg" width="560" height="560" loading="lazy" alt="Roughness map of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Roughness<span>per-pixel</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="metallic" src="assets/material/helmet_metallic.jpg" width="560" height="560" loading="lazy" alt="Metallic map of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Metallic<span>per-pixel</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="normal" src="assets/material/helmet_normal.jpg" width="560" height="560" loading="lazy" alt="Normal map of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Normal<span>tangent space with residual</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="direct" src="assets/material/helmet_direct.jpg" width="560" height="560" loading="lazy" alt="Direct illumination component of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Direct<span>visible direct radiance</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="indirect" src="assets/material/helmet_indirect.jpg" width="560" height="560" loading="lazy" alt="Indirect illumination component of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Indirect<span>indirect radiance</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="diffuse" src="assets/material/helmet_diffuse.jpg" width="560" height="560" loading="lazy" alt="Diffuse component of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Diffuse<span>diffuse component</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="specular" src="assets/material/helmet_specular.jpg" width="560" height="560" loading="lazy" alt="Specular component of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Specular<span>specular component</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="coat_weight" src="assets/material/helmet_coat_weight.jpg" width="560" height="560" loading="lazy" alt="Learned clearcoat weight of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Clearcoat weight<span>learned, near zero</span></figcaption>
+        </figure>
+        <figure class="mtile">
+          <div class="frame"><img data-map="coat_roughness" src="assets/material/helmet_coat_roughness.jpg" width="560" height="560" loading="lazy" alt="Learned clearcoat roughness of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Clearcoat roughness<span>learned</span></figcaption>
+        </figure>
+        <figure class="mtile wide">
+          <div class="frame"><img data-map="environment" src="assets/material/helmet_environment.jpg" width="768" height="384" loading="lazy" alt="Recovered HDR fireplace environment map of the helmet (IR-HGP public implementation)."></div>
+          <figcaption>Environment<span>recovered HDR map (fireplace)</span></figcaption>
+        </figure>
+      </div>
+
+      <p class="note" style="max-width:880px"><strong>Note.</strong> Under the single unified configuration the learnable clearcoat weights stay close to their 0.03 initialization (mean 0.019&ndash;0.021), so the clearcoat branch is implemented and loaded but contributes little to the measured results; see the repository documentation for details.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================= COMPARE -->
+  <section class="section" id="comparison">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Results</p>
+        <h2>Qualitative Comparisons</h2>
+      </div>
+
+      <figure class="figure">
+        <img src="assets/paper/fig4_nvs.jpg" width="1900" height="1291" loading="lazy" alt="Paper Figure 4: novel-view synthesis of six objects (helmet, muscle car, ficus, cup, hot dogs, toaster) for TensoIR, GS-IR, R3DG, DSDF, IR-HGP and ground truth.">
+        <figcaption><strong>Figure 4 from the paper.</strong> Novel-view synthesis on the paper&rsquo;s dataset. IR-HGP produces cleaner reconstructions with fewer floaters and shading artifacts than TensoIR, GS-IR, R3DG and DSDF.</figcaption>
+      </figure>
+
+      <figure class="figure stack">
+        <img src="assets/paper/fig6_relight.jpg" width="1900" height="466" loading="lazy" alt="Paper Figure 6: relighting of a toaster and a car under a new environment for TensoIR, GS-IR, R3DG, DSDF, IR-HGP, ground truth, reference appearance and the new environment maps.">
+        <figcaption><strong>Figure 6 from the paper.</strong> Relighting under new HDR environments. IR-HGP keeps material&ndash;illumination disentanglement cleaner than NeRF-based and Gaussian-based baselines.</figcaption>
+      </figure>
+
+      <figure class="figure stack">
+        <img src="assets/paper/fig5_env.jpg" width="1900" height="469" loading="lazy" alt="Paper Figure 5: estimated environment maps for drums, helmet and hot dogs for TensoIR, GS-IR, R3DG, DSDF, IR-HGP and ground truth.">
+        <figcaption><strong>Figure 5 from the paper.</strong> Estimated HDR environment maps. IR-HGP recovers sharper high-frequency light sources than the over-smoothed or colour-biased maps of the baselines.</figcaption>
+      </figure>
+
+      <h3 class="subhead">Against the IRGS baseline</h3>
+      <p class="sublede">Released checkpoint vs. the official IRGS 10k baseline on the same test camera, environment and resolution (public implementation, ReCap RelightObj protocol). Rendered at 800&times;800 sRGB and shown here as the evaluation cells.</p>
+
+      <div class="panel">
+        <div class="compare-controls">
+          <div class="control-row">
+            <span class="control-label" id="lbl-cmp-object">Object</span>
+            <div class="seg" id="cmp-objects" role="group" aria-labelledby="lbl-cmp-object">
+              <button type="button" data-value="helmet">Helmet</button>
+              <button type="button" data-value="toaster">Toaster</button>
+              <button type="button" data-value="musclecar">Musclecar</button>
+              <button type="button" data-value="ficus">Ficus</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label" id="lbl-cmp-light">Lighting</span>
+            <div class="seg" id="cmp-lights" role="group" aria-labelledby="lbl-cmp-light">
+              <button type="button" data-value="fireplace">Fireplace</button>
+              <button type="button" data-value="courtyard">Courtyard</button>
+              <button type="button" data-value="forest">Forest</button>
+              <button type="button" data-value="snow">Snow</button>
+              <button type="button" data-value="sunset">Sunset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-modes">
+          <div class="seg" id="cmp-modes" role="group" aria-label="Comparison layout">
+            <button type="button" data-value="three">Three-way</button>
+            <button type="button" data-value="slider">Before / after slider</button>
+          </div>
+        </div>
+
+        <div id="cmp-three" class="cmp-grid">
+          <figure>
+            <div class="frame"><img id="cmp-gt" src="assets/compare/helmet_courtyard_gt.jpg" width="300" height="300" loading="lazy" alt="Ground truth rendering of the helmet under courtyard illumination."></div>
+            <figcaption class="muted">Ground truth</figcaption>
+          </figure>
+          <figure>
+            <div class="frame"><img id="cmp-irgs" src="assets/compare/helmet_courtyard_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering of the helmet under courtyard illumination."></div>
+            <figcaption class="muted">IRGS (official 10k baseline)</figcaption>
+          </figure>
+          <figure>
+            <div class="frame"><img id="cmp-ours" src="assets/relight/helmet_courtyard.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering of the helmet under courtyard illumination (public implementation)."></div>
+            <figcaption>IR-HGP (public implementation)</figcaption>
+          </figure>
+        </div>
+
+        <div id="cmp-slider" class="slider-wrap hidden">
+          <div class="slider">
+            <img id="slider-before" class="before" src="assets/compare/helmet_courtyard_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering (left side of the slider).">
+            <img id="slider-after" class="after" src="assets/relight/helmet_courtyard.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering (right side of the slider).">
+            <span class="divider"></span>
+            <span class="handle" aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M7 4 3 9l4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4l4 5-4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="slider-tag left">IRGS</span>
+            <span class="slider-tag right">IR-HGP</span>
+            <input id="slider-range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Drag to compare the IRGS baseline with IR-HGP">
+          </div>
+          <p class="slider-caption" id="slider-caption"><strong>Helmet</strong> &middot; Courtyard lighting &mdash; drag the handle to compare the IRGS baseline with IR-HGP (public implementation).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= EXTRA -->
+  <section class="section" id="additional">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Results</p>
+        <h2>Additional Results</h2>
+      </div>
+
+      <figure class="figure">
+        <img src="assets/paper/fig10_real.jpg" width="1900" height="636" loading="lazy" alt="Paper Figure 10: novel-view synthesis and relighting on real captures (Ref-real gardenspheres and Mip-NeRF 360 flowers) for TensoIR, GS-IR, DSDF, IR-HGP and ground truth.">
+        <figcaption><strong>Figure 10 from the paper.</strong> Novel-view synthesis and relighting on real captures (Ref-real <em>gardenspheres</em> and Mip-NeRF 360 <em>flowers</em>).</figcaption>
+      </figure>
+
+      <figure class="figure stack narrow">
+        <img src="assets/paper/supp_additional_relight.jpg" width="1500" height="2152" loading="lazy" alt="Supplementary figure: relighting of drums, ficus and muscle car under the bridge, courtyard, interior, fireplace and snow environments for TensoIR, GS-IR, R3DG, DSDF, IR-HGP and ground truth.">
+        <figcaption><strong>Supplementary material.</strong> Relighting of the drums, ficus and muscle car under five HDR environments (bridge, courtyard, interior, fireplace, snow).</figcaption>
+      </figure>
+
+      <figure class="figure stack">
+        <img src="assets/results/env_recovery.jpg" width="1536" height="856" loading="lazy" alt="Recovered fireplace environment maps for the four objects: LuxDiT public prior, ground truth (diagnostic only), IRGS baseline and IR-HGP (public implementation).">
+        <figcaption><strong>Public implementation.</strong> Recovered fireplace environment maps per object: the LuxDiT public prior, ground truth (used only for diagnostics, never as a prior), the IRGS baseline and IR-HGP. Across the four objects the mean log-luminance correlation with the ground truth is 0.679 for IR-HGP vs. 0.553 for IRGS.</figcaption>
+      </figure>
+
+      <figure class="figure stack narrow">
+        <img src="assets/results/highlight_comparison.jpg" width="1080" height="1310" loading="lazy" alt="Highlight-region crops of the four objects: ground truth, IRGS baseline and IR-HGP (public implementation).">
+        <figcaption><strong>Public implementation.</strong> Crops around the strongest highlights: ground truth, IRGS baseline and IR-HGP. IR-HGP restores high-intensity specular detail instead of smoothing it out.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================== BIBTEX -->
+  <section class="section" id="bibtex">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Reference</p>
+        <h2>Citation</h2>
+      </div>
+      <div class="bib">
+        <button class="copy-btn" id="copy-bib" type="button">Copy</button>
+        <pre id="bibtex">@InProceedings{Zhang_2026_CVPR,
+    author    = {Zhang, Qingan and Li, Wensheng and Gao, Chengying},
+    title     = {IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+    month     = {June},
+    year      = {2026},
+    pages     = {1210-1220}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================== THANKS -->
+  <section class="section" id="acknowledgements">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Credits</p>
+        <h2>Acknowledgements</h2>
+      </div>
+      <div class="thanks">
+        <p>This implementation builds on <a href="https://github.com/IR-GS/IRGS" target="_blank" rel="noopener">IRGS</a> and its 2D Gaussian ray-tracing and Ref-Gaussian components, the 2D Gaussian Splatting and 3D Gaussian Splatting codebases, the <a href="https://github.com/jingzhi/ReCap" target="_blank" rel="noopener">ReCap RelightObj</a> benchmark and environment maps, <a href="https://github.com/nv-tlabs/LuxDiT" target="_blank" rel="noopener">LuxDiT</a> and <a href="https://github.com/THUDM/CogVideoX" target="_blank" rel="noopener">CogVideoX</a> as optional public illumination-prior tools, nvdiffrast, LPIPS and PyTorch. We thank the authors and maintainers of these projects.</p>
+        <p>Paper figures are from the CVPR 2026 camera-ready version and remain &copy; the authors. Public-implementation results were rendered with the released v1.0.0 checkpoints. The page is a static site with no external fonts, trackers or third-party scripts, laid out in the spirit of the IRGS and Nerfies project pages.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>IR-HGP &middot; CVPR 2026 (Highlight), pp. 1210&ndash;1220 &middot; Sun Yat-Sen University</span>
+    <span>
+      <a href="https://github.com/azureovo/IR-HGP" target="_blank" rel="noopener">Code</a> &middot;
+      <a href="https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0" target="_blank" rel="noopener">Checkpoints</a> &middot;
+      <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html" target="_blank" rel="noopener">Paper</a>
+    </span>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
