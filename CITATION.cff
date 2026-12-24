@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use this code or the released checkpoints, please cite the following paper."
+title: "IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors"
+type: software
+repository-code: "https://github.com/azureovo/IR-HGP"
+url: "https://azureovo.github.io/IR-HGP/"
+license-url: "https://github.com/azureovo/IR-HGP/blob/main/LICENSE.md"
+keywords:
+  - 3D Gaussian Splatting
+  - inverse rendering
+  - relighting
+  - material decomposition
+  - illumination estimation
+  - physically-based rendering
+authors:
+  - family-names: Zhang
+    given-names: Qingan
+    affiliation: "Sun Yat-Sen University"
+  - family-names: Li
+    given-names: Wensheng
+    affiliation: "Sun Yat-Sen University"
+  - family-names: Gao
+    given-names: Chengying
+    affiliation: "Sun Yat-Sen University"
+preferred-citation:
+  type: conference-paper
+  title: "IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors"
+  authors:
+    - family-names: Zhang
+      given-names: Qingan
+      affiliation: "Sun Yat-Sen University"
+    - family-names: Li
+      given-names: Wensheng
+      affiliation: "Sun Yat-Sen University"
+    - family-names: Gao
+      given-names: Chengying
+      affiliation: "Sun Yat-Sen University"
+  booktitle: "Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)"
+  conference:
+    name: "IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)"
+    year: 2026
+  year: 2026
+  month: 6
+  start: 1210
+  end: 1220
+  publisher:
+    name: "IEEE/CVF"
+  url: "https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html"

@@ -1,0 +1,17 @@
+# Core Python dependencies for the public IR-HGP implementation.
+# IRGS CUDA/OptiX extensions and nvdiffrast are built separately from upstream sources.
+# LuxDiT is an optional external backend with its own environment and requirements.
+torch==2.0.1
+torchvision==0.15.2
+numpy==1.24.1
+scipy==1.10.1
+opencv-python==4.11.0.86
+Pillow==10.2.0
+imageio==2.35.1
+lpips==0.1.4
+PyYAML==6.0.2
+tqdm==4.66.2
+pyexr==0.5.0
+trimesh==4.3.2
+open3d==0.13.0
+plyfile==1.0.3

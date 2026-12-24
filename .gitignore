@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+outputs/
+data/
+data_splits/
+weights/
+*.pth
+*.pt
+*.ply
+*.npz
+*.hdr
+*.exr
+submodules/IRGS/

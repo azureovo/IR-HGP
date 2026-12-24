@@ -1,0 +1,9 @@
+{
+ "selected": {
+  "label": "M_fwd",
+  "center": "+Z",
+  "signs": [1, 1, 1]
+ },
+ "margin": 0.20418655290268362,
+ "note": "Independent synthetic calibration of LuxDiT EXR orientation used by the public implementation for ReCap RelightObj priors; no target-scene GT environment was used."
+}

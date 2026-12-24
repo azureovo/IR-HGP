@@ -1,0 +1,21 @@
+name: irhgp
+channels: [pytorch, nvidia, conda-forge, defaults]
+dependencies:
+  - python=3.8
+  - pytorch=2.0.1
+  - torchvision=0.15.2
+  - cudatoolkit=11.8
+  - numpy=1.24.1
+  - scipy=1.10.1
+  - pip=23.3.1
+  - pip:
+    - opencv-python==4.11.0.86
+    - Pillow==10.2.0
+    - imageio==2.35.1
+    - lpips==0.1.4
+    - PyYAML==6.0.2
+    - tqdm==4.66.2
+    - pyexr==0.5.0
+    - trimesh==4.3.2
+    - open3d==0.13.0
+    - plyfile==1.0.3
