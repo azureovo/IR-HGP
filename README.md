@@ -1,13 +1,8 @@
 <h1 align="center">IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors</h1>
 
 <p align="center">
-  <b>CVPR 2026 (Highlight)</b><br>
-  Qingan Zhang &emsp; Wensheng Li &emsp; Chengying Gao<sup>*</sup><br>
-  Sun Yat-Sen University &emsp;&middot;&emsp; <sup>*</sup>Corresponding author<br>
   <a href="https://azureovo.github.io/IR-HGP/">Project Page</a> &nbsp;|&nbsp;
-  <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html">Paper</a> &nbsp;|&nbsp;
-  <a href="https://openaccess.thecvf.com/content/CVPR2026/supplemental/Zhang_IR-HGP_Physically-Aware_Gaussian_CVPR_2026_supplemental.pdf">Supplementary</a> &nbsp;|&nbsp;
-  <a href="https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0">Checkpoints</a>
+  <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html">Paper</a>
 </p>
 
 <p align="center">
@@ -24,30 +19,11 @@ environments.
   <img src="assets/rotating_relight.gif" width="42%" alt="Continuous environment-rotation relighting rendered with the released ficus checkpoint.">
 </p>
 
-> **Relation to the paper.** This repository provides the official public implementation of
-> IR-HGP. The released implementation uses a publicly available illumination prior based on LuxDiT
-> in place of the original generative illumination model. Some implementation and optimization
-> details differ from those used in the paper.
-
 ## Overview
 
 <p align="center">
   <img src="assets/pipeline_paper.png" width="100%" alt="IR-HGP framework overview: Hybrid Visibility Decomposition (HVD), Generative Illumination Field Prior (GIFP) and Physics-Aware Radiance Correction (PARC).">
 </p>
-
-IR-HGP combines three modules:
-
-- **HVD — Hybrid Visibility Decomposition.** The scene is represented by 2D Gaussian surfels for
-  efficient rasterization together with an explicit surface mesh periodically extracted by TSDF
-  fusion. Ray-traced visibility from the mesh splits radiance into a physically occluded direct
-  term and an indirect term.
-- **GIFP — Generative Illumination Field Prior.** A pre-trained conditional diffusion model
-  regularizes the learnable HDR environment map through score distillation, keeping the estimated
-  illumination on the manifold of realistic HDR imagery.
-- **PARC — Physics-Aware Radiance Correction.** A single learnable exposure parameter maps
-  rendered and target radiance through an ACES-based tone curve before the photometric loss is
-  computed, which stabilizes optimization across the large dynamic range of HDR radiance and
-  mitigates baked-in shadows.
 
 In the public implementation, geometry is initialized with the Ref-Gaussian / 2DGS stage of IRGS;
 HVD combines a fused TSDF/BVH proxy mesh with Gaussian soft visibility for global direct light;
@@ -185,61 +161,13 @@ Set `IRHGP_ENV_DIR=$PWD/data/Environment_Maps/high_res_env_maps_1k` when running
 scripts. The generated split JSONs contain absolute paths resolved at preparation time; regenerate
 them if you relocate the dataset.
 
-## Pre-trained Models
+## Public Illumination Prior (Optional)
 
-Released checkpoints for `helmet`, `toaster`, `musclecar` and `ficus` are distributed as assets of
-the [`v1.0.0` release](https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0):
-
-| Object | Archive | Size |
-|---|---|---:|
-| Helmet | `ir-hgp-helmet.zip` | 48.4 MiB |
-| Toaster | `ir-hgp-toaster.zip` | 19.8 MiB |
-| Musclecar | `ir-hgp-musclecar.zip` | 15.3 MiB |
-| Ficus | `ir-hgp-ficus.zip` | 18.5 MiB |
-
-The release also provides `CHECKPOINTS.md` and `SHA256SUMS.txt`. No model weights are included in
-this repository. Each iteration-10k checkpoint folder contains the complete inference state:
-
-```text
-<object>/
-├── point_cloud/iteration_10000/
-│   ├── point_cloud.ply       # Gaussian geometry and material parameters
-│   ├── point_cloud1.map      # collapsed HDR environment map
-│   ├── normal_res.pt         # tangent-space normal residual
-│   ├── materials_extra.pt    # learnable clearcoat parameters
-│   └── training_state.pt     # optimizer/RNG/prior state for resume
-├── hvd/                      # HVD proxy mesh and JSON metadata
-├── config.yaml
-├── source_path.txt
-├── prior_report.json / prior_diagnostics.json
-└── ...
-```
-
-Shortest workflow with a released model:
-
-```bash
-# Unzip into checkpoints/ so that the model folder is checkpoints/<object>/
-unzip ir-hgp-helmet.zip -d checkpoints
-
-python render.py -m checkpoints/helmet -s data_splits/helmet_relight/fireplace \
-  --split test --num_samples 128
-
-python relight.py -m checkpoints/helmet -s data_splits/helmet_relight/fireplace \
-  --env /path/to/courtyard.hdr \
-  --relight_source_path data/AboutData/helmet_relight/courtyard \
-  --relight_split test --num_samples 128
-```
-
-The model loader automatically reads `normal_res.pt`, `materials_extra.pt`, and the HVD mesh, and
-refreshes environment cubemaps/PDF for any supplied relighting HDR map. LuxDiT weights are not
-required for rendering or relighting; released checkpoints were trained with iteration 10,000.
-
-### Public Illumination Prior (Optional)
-
-The original GIFP model is not public. Instead, `scripts/generate_prior.py` runs an external public
+Due to laboratory licensing and time constraints, the original GIFP generative illumination model
+is not publicly released at this time. Instead, `scripts/generate_prior.py` runs an external public
 backend (LuxDiT; see [`docs/MODELS.md`](docs/MODELS.md)) on 4–8 **training-only** views, and the
-following scripts build a confidence-weighted prior. Neither the weights nor the original generative
-model are included.
+following scripts build a confidence-weighted prior. Neither the LuxDiT weights nor the original
+generative model are included in this repository.
 
 ```bash
 export LUXDIT_REPO=/path/to/LuxDiT
@@ -435,15 +363,34 @@ for both methods. Material diagnostics, environment panels, and videos can be ge
 }
 ```
 
-If you use the released checkpoints or build on the implementation, please also cite the upstream
-projects listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
 ## Acknowledgements
 
-This implementation builds on IRGS and its 2D Gaussian ray-tracing / Ref-Gaussian components, the
-2D Gaussian Splatting and 3D Gaussian Splatting codebases, the ReCap RelightObj benchmark and
-environment maps, LuxDiT and CogVideoX as optional public illumination-prior tools, nvdiffrast,
-LPIPS, and PyTorch. We thank the authors and maintainers of these projects.
+This implementation builds on the following open-source projects, models, and datasets. We thank
+the authors and maintainers of these projects; if you use this code or the released checkpoints,
+please also cite the corresponding papers and follow their licenses (see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full license terms).
+
+- **IRGS** — [LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS) (CVPR 2025):
+  provides the 2D Gaussian rasterizer, OptiX surfel tracer, Ref-Gaussian geometry stage, and the
+  official IRGS baseline.
+- **Ref-Gaussian** — [fudan-zvg/ref-gaussian](https://github.com/fudan-zvg/ref-gaussian): geometry
+  initialization methodology used in the Ref-Gaussian stage.
+- **2D Gaussian Splatting** — [hbb1/2d-gaussian-splatting](https://github.com/hbb1/2d-gaussian-splatting)
+  (SIGGRAPH 2024): 2D Gaussian surfel representation and rasterization.
+- **3D Gaussian Splatting** — [graphdeco-inria/gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting)
+  (SIGGRAPH 2023): Gaussian splatting framework and differentiable rasterization.
+- **ReCap** — [jingzhi/ReCap](https://github.com/jingzhi/ReCap) (CVPR 2025) and the RelightObj
+  benchmark with its HDR environment maps.
+- **LuxDiT** — [nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT) (weights:
+  [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): optional public illumination prior backend.
+- **CogVideoX** — [zai-org/CogVideo](https://github.com/zai-org/CogVideo) (weights:
+  [THUDM/CogVideoX-5b-I2V](https://huggingface.co/THUDM/CogVideoX-5b-I2V)): image-to-video model used
+  by the external LuxDiT backend.
+- **nvdiffrast** — [NVlabs/nvdiffrast](https://github.com/NVlabs/nvdiffrast): differentiable
+  rasterization utilities.
+- **LPIPS** — [richzhang/PerceptualSimilarity](https://github.com/richzhang/PerceptualSimilarity):
+  perceptual metric used for evaluation.
+- **PyTorch** — [pytorch/pytorch](https://github.com/pytorch/pytorch): deep learning framework.
 
 ## License
 
