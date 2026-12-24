@@ -687,3 +687,35 @@ main { padding-bottom: 8px; }
   color: var(--muted);
   font-size: 0.93rem;
 }
+
+/* --------------------------------------------- comparison pair (GT + slider) */
+
+.cmp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.cmp-pair .cmp-gt { margin: 0; }
+.cmp-pair .cmp-gt .frame {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #11141a;
+}
+.cmp-pair .cmp-gt .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cmp-pair .cmp-gt figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+.cmp-pair .slider { width: 100%; border-radius: var(--radius-sm); }
+
+@media (max-width: 640px) {
+  .cmp-pair { grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 420px; }
+}

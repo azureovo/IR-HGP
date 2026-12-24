@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors</title>
-<meta name="description" content="IR-HGP (CVPR 2026 Highlight) is a physically-aware Gaussian inverse rendering framework for relightable assets under high-illumination scenes, with a Hybrid Visibility Decomposition, a Generative Illumination Field Prior and Physics-Aware Radiance Correction.">
+<meta name="description" content="IR-HGP (CVPR 2026 Highlight) is a physically-aware Gaussian inverse rendering framework for relightable assets under high-illumination scenes, with a Hybrid Visibility Decomposition, a Generative Illumination Field Prior and a Physics-Aware Radiance Correction.">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:title" content="IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors">
-<meta property="og:description" content="CVPR 2026 (Highlight). Official project page: method overview, interactive relighting, material decomposition and qualitative comparisons.">
+<meta property="og:description" content="CVPR 2026 (Highlight). Official project page: abstract, method overview, qualitative comparisons and citation.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23245b9e'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EI%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -125,58 +125,32 @@
             <span class="control-label" id="lbl-cmp-object">Object</span>
             <div class="seg" id="cmp-objects" role="group" aria-labelledby="lbl-cmp-object">
               <button type="button" data-value="helmet">Helmet</button>
-              <button type="button" data-value="toaster">Toaster</button>
               <button type="button" data-value="musclecar">Musclecar</button>
               <button type="button" data-value="ficus">Ficus</button>
             </div>
           </div>
-          <div class="control-row">
-            <span class="control-label" id="lbl-cmp-light">Lighting</span>
-            <div class="seg" id="cmp-lights" role="group" aria-labelledby="lbl-cmp-light">
-              <button type="button" data-value="fireplace">Fireplace</button>
-              <button type="button" data-value="courtyard">Courtyard</button>
-              <button type="button" data-value="forest">Forest</button>
-              <button type="button" data-value="snow">Snow</button>
-              <button type="button" data-value="sunset">Sunset</button>
+        </div>
+
+        <div class="cmp-pair">
+          <figure class="cmp-gt">
+            <div class="frame"><img id="cmp-gt" src="assets/compare/helmet_fireplace_gt.jpg" width="300" height="300" loading="lazy" alt="Ground truth rendering of the helmet under fireplace illumination."></div>
+            <figcaption>Ground truth</figcaption>
+          </figure>
+
+          <div id="cmp-slider" class="slider-wrap">
+            <div class="slider">
+              <img id="slider-before" class="before" src="assets/compare/helmet_fireplace_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering (left side of the slider).">
+              <img id="slider-after" class="after" src="assets/relight/helmet_fireplace.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering (right side of the slider).">
+              <span class="divider"></span>
+              <span class="handle" aria-hidden="true">
+                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M7 4 3 9l4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4l4 5-4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="slider-tag left">IRGS</span>
+              <span class="slider-tag right">IR-HGP</span>
+              <input id="slider-range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Drag to compare the IRGS baseline with IR-HGP">
             </div>
+            <p class="slider-caption" id="slider-caption"><strong>Helmet</strong> &middot; Fireplace lighting &mdash; drag the handle to compare the IRGS baseline with IR-HGP (public implementation).</p>
           </div>
-        </div>
-
-        <div class="compare-modes">
-          <div class="seg" id="cmp-modes" role="group" aria-label="Comparison layout">
-            <button type="button" data-value="three">Three-way</button>
-            <button type="button" data-value="slider">Before / after slider</button>
-          </div>
-        </div>
-
-        <div id="cmp-three" class="cmp-grid">
-          <figure>
-            <div class="frame"><img id="cmp-gt" src="assets/compare/helmet_courtyard_gt.jpg" width="300" height="300" loading="lazy" alt="Ground truth rendering of the helmet under courtyard illumination."></div>
-            <figcaption class="muted">Ground truth</figcaption>
-          </figure>
-          <figure>
-            <div class="frame"><img id="cmp-irgs" src="assets/compare/helmet_courtyard_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering of the helmet under courtyard illumination."></div>
-            <figcaption class="muted">IRGS (official 10k baseline)</figcaption>
-          </figure>
-          <figure>
-            <div class="frame"><img id="cmp-ours" src="assets/relight/helmet_courtyard.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering of the helmet under courtyard illumination (public implementation)."></div>
-            <figcaption>IR-HGP (public implementation)</figcaption>
-          </figure>
-        </div>
-
-        <div id="cmp-slider" class="slider-wrap hidden">
-          <div class="slider">
-            <img id="slider-before" class="before" src="assets/compare/helmet_courtyard_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering (left side of the slider).">
-            <img id="slider-after" class="after" src="assets/relight/helmet_courtyard.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering (right side of the slider).">
-            <span class="divider"></span>
-            <span class="handle" aria-hidden="true">
-              <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M7 4 3 9l4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4l4 5-4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <span class="slider-tag left">IRGS</span>
-            <span class="slider-tag right">IR-HGP</span>
-            <input id="slider-range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Drag to compare the IRGS baseline with IR-HGP">
-          </div>
-          <p class="slider-caption" id="slider-caption"><strong>Helmet</strong> &middot; Courtyard lighting &mdash; drag the handle to compare the IRGS baseline with IR-HGP (public implementation).</p>
         </div>
       </div>
     </div>
@@ -190,24 +164,9 @@
         <h2>Additional Results</h2>
       </div>
 
-      <figure class="figure">
-        <img src="assets/paper/fig10_real.jpg" width="1900" height="636" loading="lazy" alt="Paper Figure 10: novel-view synthesis and relighting on real captures (Ref-real gardenspheres and Mip-NeRF 360 flowers) for TensoIR, GS-IR, DSDF, IR-HGP and ground truth.">
-        <figcaption><strong>Figure 10 from the paper.</strong> Novel-view synthesis and relighting on real captures (Ref-real <em>gardenspheres</em> and Mip-NeRF 360 <em>flowers</em>).</figcaption>
-      </figure>
-
       <figure class="figure stack narrow">
-        <img src="assets/paper/supp_additional_relight.jpg" width="1500" height="2152" loading="lazy" alt="Supplementary figure: relighting of drums, ficus and muscle car under the bridge, courtyard, interior, fireplace and snow environments for TensoIR, GS-IR, R3DG, DSDF, IR-HGP and ground truth.">
-        <figcaption><strong>Supplementary material.</strong> Relighting of the drums, ficus and muscle car under five HDR environments (bridge, courtyard, interior, fireplace, snow).</figcaption>
-      </figure>
-
-      <figure class="figure stack">
-        <img src="assets/results/env_recovery.jpg" width="1536" height="856" loading="lazy" alt="Recovered fireplace environment maps for the four objects: LuxDiT public prior, ground truth (diagnostic only), IRGS baseline and IR-HGP (public implementation).">
-        <figcaption><strong>Public implementation.</strong> Recovered fireplace environment maps per object: the LuxDiT public prior, ground truth (used only for diagnostics, never as a prior), the IRGS baseline and IR-HGP. Across the four objects the mean log-luminance correlation with the ground truth is 0.679 for IR-HGP vs. 0.553 for IRGS.</figcaption>
-      </figure>
-
-      <figure class="figure stack narrow">
-        <img src="assets/results/highlight_comparison.jpg" width="1080" height="1310" loading="lazy" alt="Highlight-region crops of the four objects: ground truth, IRGS baseline and IR-HGP (public implementation).">
-        <figcaption><strong>Public implementation.</strong> Crops around the strongest highlights: ground truth, IRGS baseline and IR-HGP. IR-HGP restores high-intensity specular detail instead of smoothing it out.</figcaption>
+        <img src="assets/results/highlight_helmet.jpg" width="1080" height="320" loading="lazy" alt="Highlight-region crops of the helmet: ground truth, IRGS baseline and IR-HGP (public implementation).">
+        <figcaption><strong>Public implementation.</strong> Crops around the strongest highlight of the helmet: ground truth, IRGS baseline and IR-HGP. IR-HGP restores high-intensity specular detail instead of smoothing it out.</figcaption>
       </figure>
     </div>
   </section>
@@ -242,22 +201,11 @@
       </div>
       <div class="thanks">
         <p>This implementation builds on <a href="https://github.com/LogosIntelligenceLab/IRGS" target="_blank" rel="noopener">IRGS</a> and its 2D Gaussian ray-tracing and Ref-Gaussian components, the 2D Gaussian Splatting and 3D Gaussian Splatting codebases, the <a href="https://github.com/jingzhi/ReCap" target="_blank" rel="noopener">ReCap RelightObj</a> benchmark and environment maps, <a href="https://github.com/nv-tlabs/LuxDiT" target="_blank" rel="noopener">LuxDiT</a> and <a href="https://github.com/THUDM/CogVideoX" target="_blank" rel="noopener">CogVideoX</a> as optional public illumination-prior tools, nvdiffrast, LPIPS and PyTorch. We thank the authors and maintainers of these projects.</p>
-        <p>Paper figures are from the CVPR 2026 camera-ready version and remain &copy; the authors. Public-implementation results were rendered with the released v1.0.0 checkpoints. The page is a static site with no external fonts, trackers or third-party scripts, laid out in the spirit of the IRGS and Nerfies project pages.</p>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="container">
-    <span>IR-HGP &middot; CVPR 2026 (Highlight), pp. 1210&ndash;1220 &middot; Sun Yat-Sen University</span>
-    <span>
-      <a href="https://github.com/azureovo/IR-HGP" target="_blank" rel="noopener">Code</a> &middot;
-      <a href="https://github.com/azureovo/IR-HGP/blob/main/docs/BENCHMARKS.md" target="_blank" rel="noopener">Benchmark Docs</a> &middot;
-      <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html" target="_blank" rel="noopener">Paper</a>
-    </span>
-  </div>
-</footer>
 
 <script src="js/main.js"></script>
 </body>
