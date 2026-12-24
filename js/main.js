@@ -35,56 +35,6 @@
     });
   }
 
-  /* 1. Interactive relighting --------------------------------------------- */
-  var relight = { object: 'helmet', light: 'courtyard' };
-
-  function renderRelight() {
-    var img = $('#relight-img');
-    if (!img) return;
-    var o = relight.object;
-    var l = relight.light;
-    img.src = 'assets/relight/' + o + '_' + l + '.jpg';
-    img.alt = 'IR-HGP rendering of the ' + OBJECTS[o].toLowerCase() +
-      ' under ' + LIGHTS[l].label.toLowerCase() + ' illumination (public implementation).';
-    var cap = $('#relight-caption');
-    if (cap) {
-      cap.innerHTML = '<strong>' + OBJECTS[o] + '</strong> &middot; ' + LIGHTS[l].label +
-        ' lighting &mdash; ' + LIGHTS[l].note + ' &middot; IR&#8209;HGP (public implementation)';
-    }
-  }
-
-  bindSeg($('#relight-objects'), relight.object, function (v) { relight.object = v; renderRelight(); });
-  bindSeg($('#relight-lights'), relight.light, function (v) { relight.light = v; renderRelight(); });
-
-  /* 2. Material decomposition --------------------------------------------- */
-  var MATERIAL_MAPS = [
-    { key: 'albedo', label: 'Albedo', sub: 'base colour' },
-    { key: 'roughness', label: 'Roughness', sub: 'per-pixel' },
-    { key: 'metallic', label: 'Metallic', sub: 'per-pixel' },
-    { key: 'normal', label: 'Normal', sub: 'tangent space with residual' },
-    { key: 'direct', label: 'Direct', sub: 'visible direct radiance' },
-    { key: 'indirect', label: 'Indirect', sub: 'indirect radiance' },
-    { key: 'diffuse', label: 'Diffuse', sub: 'diffuse component' },
-    { key: 'specular', label: 'Specular', sub: 'specular component' },
-    { key: 'coat_weight', label: 'Clearcoat weight', sub: 'learned, near zero' },
-    { key: 'coat_roughness', label: 'Clearcoat roughness', sub: 'learned' },
-    { key: 'environment', label: 'Environment', sub: 'recovered HDR map (fireplace)', wide: true }
-  ];
-  var material = { object: 'helmet' };
-
-  function renderMaterial() {
-    var o = material.object;
-    $$('#material-grid img[data-map]').forEach(function (img) {
-      var key = img.dataset.map;
-      img.src = 'assets/material/' + o + '_' + key + '.jpg';
-      var meta = MATERIAL_MAPS.filter(function (m) { return m.key === key; })[0];
-      img.alt = meta.label + ' map of the ' + OBJECTS[o].toLowerCase() +
-        ' (IR-HGP public implementation, estimated at a fixed test view).';
-    });
-  }
-
-  bindSeg($('#material-objects'), material.object, function (v) { material.object = v; renderMaterial(); });
-
   /* 3. Qualitative comparison (public implementation) ---------------------- */
   var compare = { object: 'helmet', light: 'courtyard', mode: 'three' };
 
@@ -235,9 +185,6 @@
         urls.push('assets/compare/' + o + '_' + l + '_gt.jpg');
         urls.push('assets/compare/' + o + '_' + l + '_irgs.jpg');
       });
-      MATERIAL_MAPS.forEach(function (m) {
-        urls.push('assets/material/' + o + '_' + m.key + '.jpg');
-      });
     });
     var i = 0;
     function next() {
@@ -255,7 +202,5 @@
   }
 
   /* Initial paint */
-  renderRelight();
-  renderMaterial();
   renderCompare();
 })();
