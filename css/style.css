@@ -155,7 +155,7 @@ h1.title {
 
 /* -------------------------------------------------------------- sections */
 
-main { padding-bottom: 8px; }
+main { padding-bottom: 96px; }
 
 .section { padding-top: 62px; }
 
@@ -718,4 +718,8 @@ main { padding-bottom: 8px; }
 
 @media (max-width: 640px) {
   .cmp-pair { grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 420px; }
+}
+
+@media (max-width: 560px) {
+  main { padding-bottom: 64px; }
 }
