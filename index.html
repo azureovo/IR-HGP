@@ -116,43 +116,6 @@
         <figcaption><strong>Figure 4 from the paper.</strong> Novel-view synthesis on the paper&rsquo;s dataset. IR-HGP produces cleaner reconstructions with fewer floaters and shading artifacts than TensoIR, GS-IR, R3DG and DSDF.</figcaption>
       </figure>
 
-      <h3 class="subhead">Against the IRGS baseline</h3>
-      <p class="sublede">Released checkpoint vs. the official IRGS 10k baseline on the same test camera, environment and resolution (public implementation, ReCap RelightObj protocol). Rendered at 800&times;800 sRGB and shown here as the evaluation cells.</p>
-
-      <div class="panel">
-        <div class="compare-controls">
-          <div class="control-row">
-            <span class="control-label" id="lbl-cmp-object">Object</span>
-            <div class="seg" id="cmp-objects" role="group" aria-labelledby="lbl-cmp-object">
-              <button type="button" data-value="helmet">Helmet</button>
-              <button type="button" data-value="musclecar">Musclecar</button>
-              <button type="button" data-value="ficus">Ficus</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="cmp-pair">
-          <figure class="cmp-gt">
-            <div class="frame"><img id="cmp-gt" src="assets/compare/helmet_fireplace_gt.jpg" width="300" height="300" loading="lazy" alt="Ground truth rendering of the helmet under fireplace illumination."></div>
-            <figcaption>Ground truth</figcaption>
-          </figure>
-
-          <div id="cmp-slider" class="slider-wrap">
-            <div class="slider">
-              <img id="slider-before" class="before" src="assets/compare/helmet_fireplace_irgs.jpg" width="300" height="300" loading="lazy" alt="IRGS baseline rendering (left side of the slider).">
-              <img id="slider-after" class="after" src="assets/relight/helmet_fireplace.jpg" width="300" height="300" loading="lazy" alt="IR-HGP rendering (right side of the slider).">
-              <span class="divider"></span>
-              <span class="handle" aria-hidden="true">
-                <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M7 4 3 9l4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4l4 5-4 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </span>
-              <span class="slider-tag left">IRGS</span>
-              <span class="slider-tag right">IR-HGP</span>
-              <input id="slider-range" type="range" min="0" max="100" step="0.1" value="50" aria-label="Drag to compare the IRGS baseline with IR-HGP">
-            </div>
-            <p class="slider-caption" id="slider-caption"><strong>Helmet</strong> &middot; Fireplace lighting &mdash; drag the handle to compare the IRGS baseline with IR-HGP (public implementation).</p>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 

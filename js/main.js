@@ -5,70 +5,7 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-  var OBJECTS = {
-    helmet: 'Helmet',
-    musclecar: 'Musclecar',
-    ficus: 'Ficus'
-  };
-
-  /* Segmented control helper ------------------------------------------------ */
-  function bindSeg(root, initial, onChange) {
-    if (!root) return;
-    var buttons = $$('button[data-value]', root);
-    buttons.forEach(function (btn) {
-      btn.setAttribute('aria-pressed', btn.dataset.value === initial ? 'true' : 'false');
-      btn.addEventListener('click', function () {
-        buttons.forEach(function (b) {
-          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-        });
-        onChange(btn.dataset.value);
-      });
-    });
-  }
-
-  /* 1. Qualitative comparison against the IRGS baseline -------------------- */
-  var compare = { object: 'helmet' };
-  var COMPARE_LIGHT = 'fireplace';
-
-  function renderCompare() {
-    var o = compare.object;
-    var name = OBJECTS[o].toLowerCase();
-    var gt = $('#cmp-gt');
-    var sb = $('#slider-before');
-    var sa = $('#slider-after');
-    if (gt) {
-      gt.src = 'assets/compare/' + o + '_' + COMPARE_LIGHT + '_gt.jpg';
-      gt.alt = 'Ground truth rendering of the ' + name + ' under fireplace illumination.';
-    }
-    if (sb) {
-      sb.src = 'assets/compare/' + o + '_' + COMPARE_LIGHT + '_irgs.jpg';
-      sb.alt = 'IRGS baseline rendering of the ' + name + ' (left side of the slider).';
-    }
-    if (sa) {
-      sa.src = 'assets/relight/' + o + '_' + COMPARE_LIGHT + '.jpg';
-      sa.alt = 'IR-HGP rendering of the ' + name + ' (right side of the slider).';
-    }
-    var sc = $('#slider-caption');
-    if (sc) {
-      sc.innerHTML = '<strong>' + OBJECTS[o] + '</strong> &middot; Fireplace lighting &mdash; ' +
-        'drag the handle to compare the IRGS baseline with IR&#8209;HGP (public implementation).';
-    }
-  }
-
-  bindSeg($('#cmp-objects'), compare.object, function (v) { compare.object = v; renderCompare(); });
-
-  /* Slider drag ------------------------------------------------------------ */
-  var range = $('#slider-range');
-  if (range) {
-    var onRange = function () {
-      var wrap = range.closest('.slider');
-      if (wrap) wrap.style.setProperty('--pos', range.value + '%');
-    };
-    range.addEventListener('input', onRange);
-    onRange();
-  }
-
-  /* 2. Video controls ------------------------------------------------------ */
+  /* 1. Video controls ------------------------------------------------------ */
   var reduceMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -111,7 +48,7 @@
     }
   });
 
-  /* 3. Copy BibTeX --------------------------------------------------------- */
+  /* 2. Copy BibTeX --------------------------------------------------------- */
   var copyBtn = $('#copy-bib');
   if (copyBtn) {
     var t;
@@ -147,30 +84,4 @@
       }
     });
   }
-
-  /* 4. Preload the comparison sets once the page is idle ------------------- */
-  function preload() {
-    var urls = [];
-    Object.keys(OBJECTS).forEach(function (o) {
-      urls.push('assets/compare/' + o + '_' + COMPARE_LIGHT + '_gt.jpg');
-      urls.push('assets/compare/' + o + '_' + COMPARE_LIGHT + '_irgs.jpg');
-      urls.push('assets/relight/' + o + '_' + COMPARE_LIGHT + '.jpg');
-    });
-    var i = 0;
-    function next() {
-      if (i >= urls.length) return;
-      var img = new Image();
-      img.onload = img.onerror = next;
-      img.src = urls[i++];
-    }
-    next();
-  }
-  if (window.requestIdleCallback) {
-    window.requestIdleCallback(preload, { timeout: 2500 });
-  } else {
-    window.setTimeout(preload, 1400);
-  }
-
-  /* Initial paint */
-  renderCompare();
 })();
