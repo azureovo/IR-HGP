@@ -4,7 +4,7 @@ This repository does not redistribute third-party source code, compiled extensio
 or datasets. Upstream components must be obtained and used under their own licenses. Nothing in this
 repository grants an MIT or commercial license over third-party components.
 
-- **IRGS** ([github.com/IR-GS/IRGS](https://github.com/IR-GS/IRGS), commit `c484710`, CVPR 2025):
+- **IRGS** ([github.com/LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS), commit `c484710`, CVPR 2025):
   provides the 2D Gaussian rasterizer, OptiX surfel tracer, renderutils/raytracing, Ref-Gaussian
   geometry stage, and official IRGS baseline. IRGS and its submodules/derivatives inherit the
   Gaussian-Splatting research license (non-commercial research/evaluation; see upstream `LICENSE.md`,

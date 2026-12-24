@@ -4,7 +4,7 @@ No model weights, datasets, credentials, or third-party source code are included
 
 ## Required baseline components
 
-- **IRGS** ([github.com/IR-GS/IRGS](https://github.com/IR-GS/IRGS), pinned commit `c484710`): provides
+- **IRGS** ([github.com/LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS), pinned commit `c484710`): provides
   the Ref-Gaussian geometry stage, 2D Gaussian rasterizer, OptiX surfel tracer, renderutils,
   raytracing, and the official IRGS baseline renderer used for comparison. Build it according to
   [`submodules/README.md`](../submodules/README.md) and expose it at `IRGS_ROOT` or

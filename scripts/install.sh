@@ -15,7 +15,7 @@ if [ -z "${IRGS_ROOT:-}" ]; then
 fi
 if [ -z "${IRGS_ROOT:-}" ] || [ ! -d "$IRGS_ROOT" ]; then
   echo "[install] IRGS checkout not found. Run:"
-  echo "  git clone https://github.com/IR-GS/IRGS.git submodules/IRGS && cd submodules/IRGS && git checkout c484710"
+  echo "  git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS && cd submodules/IRGS && git checkout c484710"
   echo "  then build diff-surfel-rasterization / surfel_tracer / raytracing per upstream instructions and set IRGS_ROOT."
   exit 1
 fi

@@ -7,7 +7,7 @@ on the upstream **IRGS** repository pinned at commit `c484710`.
 
 ```bash
 cd IR-HGP
-git clone https://github.com/IR-GS/IRGS.git submodules/IRGS
+git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS
 cd submodules/IRGS && git checkout c484710
 ```
 

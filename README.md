@@ -71,7 +71,7 @@ conda env create -f environment.yml
 conda activate irhgp
 
 # 2. Obtain the pinned IRGS checkout (rasterizer, OptiX tracer, Ref-Gaussian stage)
-git clone https://github.com/IR-GS/IRGS.git submodules/IRGS
+git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS
 cd submodules/IRGS && git checkout c484710
 
 # 3. Build the required IRGS CUDA / OptiX extensions
@@ -100,12 +100,39 @@ third-party licence is accepted on your behalf, and no Hugging Face mirror is co
 
 ## Dataset Preparation
 
+No datasets or environment maps are redistributed in this repository. Three benchmarks are
+supported: **ReCap RelightObj** (the protocol used for the released checkpoints), and
+**Synthetic4Relight** and **TensoIR** (benchmark protocol following
+[IRGS](https://github.com/LogosIntelligenceLab/IRGS)). Complete directory layouts, conversion notes
+and metric definitions are documented in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+
+| Dataset | Official source | Scenes |
+|---|---|---|
+| Synthetic4Relight | [InvRender](https://github.com/zju3dv/InvRender) | `air_baloons`, `chair`, `hotdog`, `jugs` |
+| TensoIR | [TensoIR](https://github.com/Haian-Jin/TensoIR) / [Zenodo](https://zenodo.org/record/7880113) | `armadillo`, `ficus`, `hotdog`, `lego` |
+| ReCap RelightObj | [ReCap](https://github.com/jingzhi/ReCap) | `ficus`, `musclecar`, `toaster`, `helmet` |
+
+### Synthetic4Relight
+
+Download the official Synthetic4Relight release and place it as `data/Synthetic4Relight/`. The
+relighting environment maps `envmap6.exr` and `envmap12.exr` are distributed with IRGS under
+`assets/env_map/` and are resolved from `$IRGS_ROOT/assets/env_map` or `--env_root`. The benchmark
+reads the official files directly and writes a converted training cache under
+`<output_root>/_cache/syn4relight/<scene>/` without modifying the original data.
+
+### TensoIR
+
+Download `TensoIR_Synthetic` (including `Environment_Maps/high_res_envmaps_2k/`) and place it as
+`data/TensoIR_Synthetic/`. The original RGBA PNGs are used as-is; only standardized transform
+metadata is cached under `<output_root>/_cache/tensoir/<scene>/`.
+
+### ReCap RelightObj
+
 This implementation is evaluated on the **ReCap RelightObj** dataset (CVPR 2025) with its HDR
 environment maps. Download the dataset and `high_res_env_maps_1k` from the official ReCap repository
-([github.com/jingzhi/ReCap](https://github.com/jingzhi/ReCap)) under their terms; no data or
-environment maps are redistributed here. The paper uses a curated dataset and split; the public
-implementation uses the ReCap RelightObj export described below, so numerical results are not
-necessarily directly comparable to the paper's original tables.
+([github.com/jingzhi/ReCap](https://github.com/jingzhi/ReCap)) under their terms. The paper uses a
+curated dataset and split; the public implementation uses the ReCap RelightObj export described
+below, so numerical results are not necessarily directly comparable to the paper's original tables.
 
 Official `RelightObj` stores images and transforms per object across eight environments. This
 implementation expects each object/environment pair in its own folder (`AboutData` layout). The
@@ -238,7 +265,71 @@ view weights, and a global reliability score. `docs/luxdit_basis_calibration.jso
 independent synthetic calibration used for the released priors. Training accepts `--prior_mode
 none` to run without a generative prior; no ground-truth environment map is used as a prior.
 
-## Training
+## Training and Evaluation
+
+We provide scripts for training and evaluating IR-HGP on Synthetic4Relight, TensoIR, and ReCap
+RelightObj. The Synthetic4Relight and TensoIR entry points follow the official IRGS dataset
+conventions and two-stage iteration budgets, while the existing ReCap RelightObj workflow is
+preserved unchanged.
+
+### Synthetic4Relight
+
+```bash
+bash run_syn4relight.sh
+```
+
+### TensoIR
+
+```bash
+bash run_tensoir.sh
+```
+
+### ReCap RelightObj
+
+```bash
+bash run_recap.sh
+```
+
+### Single-scene Training
+
+```bash
+bash train.sh --dataset tensoir --scene lego
+bash train.sh --dataset syn4relight --scene chair
+bash train.sh --dataset recap --scene helmet
+```
+
+### Benchmark Evaluation
+
+```bash
+bash eval.sh --dataset tensoir --scene lego
+bash eval.sh --dataset syn4relight --scene chair
+```
+
+Add `--dry_run` to print the full commands, paths and budgets without launching GPU jobs. Data,
+output and environment roots can be overridden with `--data_root`, `--output_root`, `--env_root`
+or the `DATA_ROOT`, `OUTPUT_ROOT` and `ENV_ROOT` environment variables. Pass `--no_prior` to run
+explicitly without the public illumination prior. Precomputed geometry checkpoints
+(`--refgs_ckpt` / `--skip_geometry`), resume, custom configs, albedo-scale alignment and the exact
+metric definitions are described in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+
+### Training Budgets
+
+| Dataset | Geometry | Inverse Rendering |
+|---|---|---|
+| Synthetic4Relight | 50,000 | 20,000 |
+| TensoIR | 50,000 | 20,000 |
+
+For Synthetic4Relight and TensoIR, we provide training configurations following the two-stage
+iteration budgets of IRGS, with 50,000 iterations for geometry reconstruction and 20,000 iterations
+for inverse rendering. The released ReCap RelightObj checkpoints were trained with 10,000 inverse
+rendering iterations under the unchanged default configuration; they are not 20k benchmark weights.
+
+> **Scope.** This repository provides benchmark training and evaluation scripts, dataset adapters,
+> IRGS-aligned iteration budgets, and material and relighting evaluation. Full Synthetic4Relight
+> and TensoIR training runs, benchmark results and pre-trained models for these two datasets are
+> not included in this release.
+
+### ReCap RelightObj (Default Configuration)
 
 One command trains with the single default configuration (`configs/default.yaml`):
 
@@ -296,6 +387,9 @@ cameras from the training scene are used. `--relight_env_transform` rotates the 
 (default `[[0,-1,0],[0,0,1],[-1,0,0]]`) if your map uses a different convention.
 
 ## Evaluation
+
+Synthetic4Relight and TensoIR use `eval.sh` (see [Training and Evaluation](#training-and-evaluation)).
+The following covers the ReCap RelightObj protocol:
 
 ```bash
 python evaluate.py -m outputs/helmet/irhgp_10k \
