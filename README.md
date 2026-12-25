@@ -1,29 +1,10 @@
 <h1 align="center">IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors</h1>
 
 <p align="center">
-  <a href="https://azureovo.github.io/IR-HGP/">Project Page</a> &nbsp;|&nbsp;
-  <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html">Paper</a>
-</p>
-
-<p align="center">
-  <img src="assets/teaser_paper.png" width="100%" alt="IR-HGP teaser: environment-map reconstruction and novel-view synthesis on high-illumination scenes, compared with TensoIR, GS-IR, R3DG and DSDF.">
-</p>
-
-IR-HGP is a physically-aware Gaussian inverse rendering framework for scenes captured under a
-single strongly illuminated HDR environment. It jointly recovers relightable geometry,
-physically-based materials and HDR illumination from multi-view images, and supports novel-view
-synthesis, material decomposition, environment-map estimation and relighting under unseen HDR
-environments.
-
-<p align="center">
   <img src="assets/rotating_relight.gif" width="42%" alt="Continuous environment-rotation relighting rendered with the released ficus checkpoint.">
 </p>
 
 ## Overview
-
-<p align="center">
-  <img src="assets/pipeline_paper.png" width="100%" alt="IR-HGP framework overview: Hybrid Visibility Decomposition (HVD), Generative Illumination Field Prior (GIFP) and Physics-Aware Radiance Correction (PARC).">
-</p>
 
 In the public implementation, geometry is initialized with the Ref-Gaussian / 2DGS stage of IRGS;
 HVD combines a fused TSDF/BVH proxy mesh with Gaussian soft visibility for global direct light;
@@ -31,6 +12,10 @@ illumination is regularized by an offline, training-only public prior whose LuxD
 fused with reliability confidence (and can be disabled); materials follow a metallic-roughness
 Cook-Torrance BRDF with multiple importance sampling and an optional learnable clearcoat lobe; and
 PARC is realized by a learnable tone curve with physics-aware photometric losses.
+
+<p align="center">
+  <a href="https://azureovo.github.io/IR-HGP/">Project Page</a>
+</p>
 
 ## Installation
 
