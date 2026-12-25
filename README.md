@@ -4,12 +4,7 @@
   <img src="assets/rotating_relight.gif" width="42%" alt="Continuous environment-rotation relighting rendered with the released ficus checkpoint.">
 </p>
 
-Official implementation of **IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors** (CVPR 2026 Highlight; Qingan Zhang, Wensheng Li, Chengying Gao, Sun Yat-Sen University).
-[Project Page](https://azureovo.github.io/IR-HGP/) | [Paper](https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html)
-
-## Checkpoints
-
-Pre-trained checkpoints for the four ReCap RelightObj objects (`helmet`, `toaster`, `musclecar`, `ficus`) are available in the [`v1.0.0` release](https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0). See [`CHECKPOINTS.md`](https://github.com/azureovo/IR-HGP/releases/download/v1.0.0/CHECKPOINTS.md) for the weight layout and rendering/relighting instructions.
+Official implementation of **IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors**. [Project Page](https://azureovo.github.io/IR-HGP/)
 
 ## Installation
 
