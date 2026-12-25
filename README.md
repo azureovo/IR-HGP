@@ -307,13 +307,12 @@ diagnostics, environment maps and videos can be generated with
 ## Citation
 
 ```bibtex
-@InProceedings{Zhang_2026_CVPR,
-  author    = {Zhang, Qingan and Li, Wensheng and Gao, Chengying},
-  title     = {IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors},
-  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  month     = {June},
-  year      = {2026},
-  pages     = {1210--1220}
+@inproceedings{zhang2026ir,
+  title={IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors},
+  author={Zhang, Qingan and Li, Wensheng and Gao, Chengying},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  pages={1210--1220},
+  year={2026}
 }
 ```
 
