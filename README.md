@@ -143,9 +143,8 @@ those reported in the paper. LuxDiT
 ([nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT), weights
 [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT), plus the required CogVideoX VAE/scheduler from
 [zai-org/CogVideoX-5b-I2V](https://huggingface.co/zai-org/CogVideoX-5b-I2V)) runs on 4–8
-training-only views and is **optional**: it is not needed for rendering/relighting with released
-checkpoints or `--no_prior` training. LuxDiT weights and the original generative model are not
-included in this repository.
+training-only views to build the illumination prior used for training. LuxDiT weights and the
+original generative model are not included in this repository.
 
 ```bash
 bash scripts/install_luxdit.sh          # ./third_party/LuxDiT (pinned) + ./.luxdit_env (Python 3.10, PyTorch 2.4.1)
@@ -331,7 +330,7 @@ licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full te
 - **ReCap** — [jingzhi/ReCap](https://github.com/jingzhi/ReCap) (CVPR 2025) and the RelightObj
   benchmark with its HDR environment maps.
 - **LuxDiT** — [nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT) (weights:
-  [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): optional public illumination prior backend.
+  [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): public illumination prior backend.
 - **CogVideoX** — [zai-org/CogVideo](https://github.com/zai-org/CogVideo) (weights:
   [THUDM/CogVideoX-5b-I2V](https://huggingface.co/THUDM/CogVideoX-5b-I2V)): image-to-video model used
   by the external LuxDiT backend.
