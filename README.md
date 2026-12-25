@@ -136,8 +136,10 @@ them if you relocate the dataset.
 
 ## Public Illumination Prior
 
-The public implementation uses LuxDiT as an alternative to the original generative illumination
-prior. Implementation details and results may differ from those reported in the paper. LuxDiT
+Due to laboratory licensing and time constraints, the original GIFP generative illumination module
+is not publicly released at this time. The public implementation uses LuxDiT as an alternative to
+the original generative illumination prior. Implementation details and results may differ from
+those reported in the paper. LuxDiT
 ([nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT), weights
 [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT), plus the required CogVideoX VAE/scheduler from
 [zai-org/CogVideoX-5b-I2V](https://huggingface.co/zai-org/CogVideoX-5b-I2V)) runs on 4–8
