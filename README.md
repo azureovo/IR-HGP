@@ -236,23 +236,6 @@ explicitly without the public illumination prior. Precomputed geometry checkpoin
 (`--refgs_ckpt` / `--skip_geometry`), resume, custom configs, albedo-scale alignment and the exact
 metric definitions are described in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
-### Training Budgets
-
-| Dataset | Geometry | Inverse Rendering |
-|---|---|---|
-| Synthetic4Relight | 50,000 | 20,000 |
-| TensoIR | 50,000 | 20,000 |
-
-For Synthetic4Relight and TensoIR, we provide training configurations following the two-stage
-iteration budgets of IRGS, with 50,000 iterations for geometry reconstruction and 20,000 iterations
-for inverse rendering. The released ReCap RelightObj checkpoints were trained with 10,000 inverse
-rendering iterations under the unchanged default configuration; they are not 20k benchmark weights.
-
-> **Scope.** This repository provides benchmark training and evaluation scripts, dataset adapters,
-> IRGS-aligned iteration budgets, and material and relighting evaluation. Full Synthetic4Relight
-> and TensoIR training runs, benchmark results and pre-trained models for these two datasets are
-> not included in this release.
-
 ### ReCap RelightObj (Default Configuration)
 
 One command trains with the single default configuration (`configs/default.yaml`):
