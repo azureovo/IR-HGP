@@ -139,7 +139,7 @@ Set `IRHGP_ENV_DIR=$PWD/data/Environment_Maps/high_res_env_maps_1k` when running
 scripts. The generated split JSONs contain absolute paths resolved at preparation time; regenerate
 them if you relocate the dataset.
 
-## Public Illumination Prior (Optional)
+## Public Illumination Prior
 
 Due to laboratory licensing and time constraints, the original GIFP generative illumination model
 is not publicly released at this time. Instead, `scripts/generate_prior.py` runs an external public
