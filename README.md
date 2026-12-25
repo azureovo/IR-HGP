@@ -11,11 +11,7 @@ HVD combines a fused TSDF/BVH proxy mesh with Gaussian soft visibility for globa
 illumination is regularized by an offline, training-only public prior whose LuxDiT predictions are
 fused with reliability confidence (and can be disabled); materials follow a metallic-roughness
 Cook-Torrance BRDF with multiple importance sampling and an optional learnable clearcoat lobe; and
-PARC is realized by a learnable tone curve with physics-aware photometric losses.
-
-<p align="center">
-  <a href="https://azureovo.github.io/IR-HGP/">Project Page</a>
-</p>
+PARC is realized by a learnable tone curve with physics-aware photometric losses. [Project Page](https://azureovo.github.io/IR-HGP/)
 
 ## Installation
 
