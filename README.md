@@ -57,17 +57,14 @@ third-party licence is accepted on your behalf, and no Hugging Face mirror is co
 
 ## Dataset Preparation
 
-No datasets or environment maps are redistributed in this repository. Three benchmarks are
-supported: **ReCap RelightObj** (the protocol used for the released checkpoints), and
-**Synthetic4Relight** and **TensoIR** (benchmark protocol following
+Three benchmarks are supported: **ReCap RelightObj** (the protocol used for the released
+checkpoints), and **Synthetic4Relight** and **TensoIR** (benchmark protocol following
 [IRGS](https://github.com/LogosIntelligenceLab/IRGS)). Complete directory layouts, conversion notes
 and metric definitions are documented in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
-| Dataset | Official source | Scenes |
-|---|---|---|
-| Synthetic4Relight | [InvRender](https://github.com/zju3dv/InvRender) | `air_baloons`, `chair`, `hotdog`, `jugs` |
-| TensoIR | [TensoIR](https://github.com/Haian-Jin/TensoIR) / [Zenodo](https://zenodo.org/record/7880113) | `armadillo`, `ficus`, `hotdog`, `lego` |
-| ReCap RelightObj | [ReCap](https://github.com/jingzhi/ReCap) | `ficus`, `musclecar`, `toaster`, `helmet` |
+| Dataset | Synthetic4Relight | TensoIR | ReCap RelightObj |
+|---|---|---|---|
+| Official source | [InvRender](https://github.com/zju3dv/InvRender) | [TensoIR](https://github.com/Haian-Jin/TensoIR) / [Zenodo](https://zenodo.org/record/7880113) | [ReCap](https://github.com/jingzhi/ReCap) |
 
 ### Synthetic4Relight
 
