@@ -5,7 +5,7 @@ This document describes the official IRGS-compatible benchmark entry points for
 adds new scripts, configs and an evaluation module only; the core IR-HGP algorithm, BRDF, HVD, PARC,
 LuxDiT interface, CUDA code and original ReCap training/inference paths are unchanged.
 
-The benchmark protocol was cross-checked against the server's official IRGS checkout at pinned
+The benchmark protocol was cross-checked against the upstream IRGS checkout at pinned
 commit `c484710` (`github.com/fudan-zvg/IRGS`, also served under `LogosIntelligenceLab/IRGS`). The
 relevant benchmark scripts were verified byte-identical at upstream HEAD
 `80b6f8f9867db830d2093b13494618f01034fb73`: `run_syn4relight.sh`, `run_tensoir.sh`,
@@ -14,7 +14,7 @@ relevant benchmark scripts were verified byte-identical at upstream HEAD
 
 > **Scope note.** This update provides code/configuration adaption and CPU/dry-run/data validation.
 > No full 50,000 + 20,000 benchmark training is performed by this update, and the numbers produced
-> on the server's partial dataset are not claimed as completed benchmark results.
+> on a locally available subset of a dataset are not claimed as completed benchmark results.
 
 ## 1. Supported Datasets
 

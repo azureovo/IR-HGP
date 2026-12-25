@@ -4,7 +4,7 @@
 Minimal usage:
     python train.py -s DATASET -m OUTPUT
     python train.py -s DATASET -m OUTPUT --refgs_ckpt REFGS.pth --prior_npz PRIOR.npz
-Crash-safe resume: python train.py -s DATASET -m OUTPUT --resume_checkpoint OUTPUT/training_state.pt \
+Crash-safe resume: python train.py -s DATASET -m OUTPUT --resume_checkpoint OUTPUT/point_cloud/iteration_N/training_state.pt \
     --init_mode full --refgs_ckpt REFGS.pth --prior_npz PRIOR.npz
 """
 import argparse, json, os, subprocess, sys

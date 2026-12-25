@@ -20,6 +20,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from irhgp.training.resume_utils import iter_at_step
+
 
 def _setup_irgs():
     root = os.environ.get("IRGS_ROOT")
@@ -441,6 +443,23 @@ def main(argv=None):
     # resume from training state checkpoint
     if args.resume_checkpoint:
         ck = torch.load(args.resume_checkpoint, map_location="cuda", weights_only=False)
+        if not isinstance(ck, dict) or ck.get("iteration") is None:
+            raise ValueError(f"Resume checkpoint {args.resume_checkpoint} has no 'iteration' metadata; "
+                             "cannot verify the resume position.")
+        try:
+            ck_iter = int(ck["iteration"])
+            ck_step = int(ck.get("step", ck_iter))
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Resume checkpoint {args.resume_checkpoint} has invalid iteration/step metadata: {e}")
+        total_steps = int(args.iterations)
+        end_iteration = total_steps + (int(args.start_iteration) if args.init_mode == "finetune" else 0)
+        if ck_iter < 0 or ck_iter >= end_iteration:
+            raise ValueError(f"Resume checkpoint {args.resume_checkpoint} stores iteration {ck_iter}, which is not "
+                             f"below the configured end iteration {end_iteration}. Use a checkpoint before the target "
+                             "iteration or increase --iterations.")
+        if ck_step < 0 or ck_step >= total_steps:
+            raise ValueError(f"Resume checkpoint {args.resume_checkpoint} stores step {ck_step}, outside the "
+                             f"configured step budget 1..{total_steps}.")
         with torch.no_grad():
             env_map.base.data.copy_(torch.as_tensor(ck["env_log0"], device="cuda", dtype=torch.float32))
             env_map.delta_low.data.copy_(torch.as_tensor(ck["delta_low"], device="cuda", dtype=torch.float32))
@@ -456,9 +475,9 @@ def main(argv=None):
             opt.load_state_dict(ck["optimizer"])
         except Exception as e:
             print("[irhgp] optimizer restore warning:", repr(e), flush=True)
-        first_iter = int(ck.get("iteration", 0)) + 1
+        first_iter = ck_iter + 1
         step0 = first_iter - 1
-        step_offset = int(ck.get("step", 0))
+        step_offset = ck_step
         if ck.get("rng_torch") is not None:
             torch.set_rng_state(torch.as_tensor(ck["rng_torch"], dtype=torch.uint8).cpu())
             torch.cuda.set_rng_state_all([torch.as_tensor(s, dtype=torch.uint8).cpu() for s in ck["rng_cuda"]])
@@ -601,7 +620,7 @@ def main(argv=None):
 
     for step_local in range(step_offset + 1, total_steps + 1):
         ts = time.time()
-        it = step0 + step_local
+        it = iter_at_step(step_local, step0, step_offset)
         frac = float(step_local - 1) / max(1.0, float(total_steps - 1))
         # progressive physical schedule (continuous, uniform across scenes)
         hvd_blend = sstep(args.hvd_start_frac, args.hvd_full_frac, frac) if hv is not None else 0.0
@@ -1020,7 +1039,7 @@ def main(argv=None):
             val_eval(it)
 
     log_f.close()
-    summary = {"args": vars(args), "init_mode": args.init_mode, "end_iteration": step0 + total_steps,
+    summary = {"args": vars(args), "init_mode": args.init_mode, "end_iteration": step0 + (total_steps - step_offset),
                "steps_done": total_steps - step_offset, "wall_time_s": time.time() - t0,
                "last_stable_step": last_stable_step, "numeric_events": numeric_events[-50:],
                "prior_w_final": prior_w, "prior_conf_final": float(prior_rel.current()),

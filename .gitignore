@@ -11,3 +11,6 @@ weights/
 *.hdr
 *.exr
 submodules/IRGS/
+.luxdit_env/
+third_party/
+prior_cache/

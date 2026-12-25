@@ -60,7 +60,8 @@ def _child_env(a, repo_root):
     if a.gpu is not None:
         env["CUDA_VISIBLE_DEVICES"] = str(a.gpu)
     elif not env.get("CUDA_VISIBLE_DEVICES"):
-        env["CUDA_VISIBLE_DEVICES"] = "0"
+        print("[eval] note: CUDA_VISIBLE_DEVICES is unset; PyTorch will use the default visible device. "
+              "On multi-GPU hosts export CUDA_VISIBLE_DEVICES to the desired GPU id/UUID.", file=sys.stderr, flush=True)
     irgs_root = env.get("IRGS_ROOT") or os.path.join(repo_root, "submodules", "IRGS")
     env["IRGS_ROOT"] = irgs_root
     env["PYTHONPATH"] = irgs_root + os.pathsep + repo_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")

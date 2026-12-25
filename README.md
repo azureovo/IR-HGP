@@ -13,6 +13,29 @@ fused with reliability confidence (and can be disabled); materials follow a meta
 Cook-Torrance BRDF with multiple importance sampling and an optional learnable clearcoat lobe; and
 PARC is realized by a learnable tone curve with physics-aware photometric losses. [Project Page](https://azureovo.github.io/IR-HGP/)
 
+## Quick start
+
+| Workflow | Required setup | Entry point |
+|---|---|---|
+| **A. Render with Pretrained Models** | `irhgp` env only; **no LuxDiT needed** | Unzip a released checkpoint into `checkpoints/<object>/`; `python render.py -m <model> -s <scene> ...` / `python relight.py ...` (see [`docs/MODELS.md`](docs/MODELS.md)) |
+| **B. Training with Public Illumination Priors** | `irhgp` env + independent LuxDiT env + public weights | `bash scripts/install.sh`, `bash scripts/install_luxdit.sh`, `bash scripts/download_prior_weights.sh`, `python scripts/check_environment.py`, then `bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight` |
+| **C. Training without Illumination Priors** | `irhgp` env only | `bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight --no_prior` |
+
+Released pretrained checkpoints (v1.0.0) are available on
+[GitHub Releases](https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0):
+`ir-hgp-ficus.zip`, `ir-hgp-musclecar.zip`, `ir-hgp-toaster.zip`, `ir-hgp-helmet.zip`, with
+`CHECKPOINTS.md` and `SHA256SUMS.txt`. They require only the `irhgp` environment (no LuxDiT); unzip
+into `checkpoints/<object>/` and see [`docs/MODELS.md`](docs/MODELS.md) for the loading commands.
+
+Detailed instructions: [`docs/INSTALLATION.md`](docs/INSTALLATION.md) · prior workflow:
+[`docs/LIGHTING_PRIOR.md`](docs/LIGHTING_PRIOR.md) · troubleshooting:
+[`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) · models/weights:
+[`docs/MODELS.md`](docs/MODELS.md). The original paper's GIFP generative model is not publicly
+released; the public implementation uses the external **LuxDiT** model as the optional public
+illumination prior. LuxDiT is a separate, optional install: rendering/relighting with released
+checkpoints and `--no_prior` training do not require it, and prior-requested training never silently
+falls back to `--no_prior`.
+
 ## Installation
 
 Tested environment: Linux, Python 3.8, PyTorch 2.0.1 with CUDA 11.8, OptiX 7.x, and one NVIDIA
@@ -20,40 +43,53 @@ RTX 3090 (24 GB). The public implementation depends on an external checkout of I
 `c484710`); third-party source, CUDA extensions, model weights, and datasets are not redistributed
 in this repository.
 
+Prerequisites: a CUDA-compatible C++ compiler, **CMake >= 3.18**, and a matching **OptiX runtime**
+(`libnvoptix.so.1`, `libnvidia-rtcore.so*`, `nvoptix.bin`; not redistributed here). On multi-GPU
+hosts export `CUDA_VISIBLE_DEVICES` to the desired GPU UUID/id before running.
+
 ```bash
+git clone https://github.com/azureovo/IR-HGP.git
 cd IR-HGP
 
-# 1. Create the Python environment (or use scripts/install.sh after activating it)
+# 1. Main Python environment (Python 3.8, PyTorch 2.0.1, CUDA 11.8)
 conda env create -f environment.yml
 conda activate irhgp
 
-# 2. Obtain the pinned IRGS checkout (rasterizer, OptiX tracer, Ref-Gaussian stage)
+# 2. Pinned IRGS checkout (rasterizer, OptiX tracer, Ref-Gaussian stage)
 git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS
-cd submodules/IRGS && git checkout c484710
+cd submodules/IRGS && git checkout c484710c17de48b0ee0097135a01b96aaf917d7f && cd ../..
 
-# 3. Build the required IRGS CUDA / OptiX extensions
-pip install submodules/diff-surfel-rasterization submodules/simple-knn
-pip install submodules/raytracing
-cd submodules/surfel_tracer && rm -rf ./build && mkdir build && cd build && cmake .. && make
-cd /path/to/IR-HGP/submodules/IRGS
+# 3. Build IRGS CUDA / OptiX extensions (CMake >= 3.18)
+pip install submodules/IRGS/submodules/diff-surfel-rasterization submodules/IRGS/submodules/simple-knn
+pip install submodules/IRGS/submodules/raytracing
+cd submodules/IRGS/submodules/surfel_tracer
+rm -rf build && mkdir build && cd build
+cmake -DTCNN_CUDA_ARCHITECTURES=86 \
+      -DCUDAToolkit_ROOT=${CUDA_HOME:-/usr/local/cuda-11.8} \
+      -DCMAKE_CUDA_COMPILER=${CUDA_HOME:-/usr/local/cuda-11.8}/bin/nvcc .. && make -j4
+cd ../../..
 pip install submodules/surfel_tracer
-cd /path/to/IR-HGP
+cd ../..
 
 # 4. Install nvdiffrast 0.3.1 separately (tested version)
-git clone https://github.com/NVlabs/nvdiffrast.git /path/to/nvdiffrast
-cd /path/to/nvdiffrast && git checkout tags/v0.3.1 && pip install .
-cd /path/to/IR-HGP
+git clone https://github.com/NVlabs/nvdiffrast.git third_party/nvdiffrast
+cd third_party/nvdiffrast && git checkout tags/v0.3.1 && pip install . && cd ../..
 
-# 5. Point the code to IRGS and verify imports
+# 5. Point to IRGS and verify imports (clear error if OptiX/deps are missing)
+export CUDA_HOME=${CUDA_HOME:-/usr/local/cuda-11.8}
+export PATH=$CUDA_HOME/bin:$PATH
 export IRGS_ROOT=$PWD/submodules/IRGS
-export PYTHONPATH=$IRGS_ROOT:$PWD:$PYTHONPATH
-IRHGP_PYTHON=$(which python) bash scripts/install.sh --check
+export PYTHONPATH=$IRGS_ROOT:$PWD
+bash scripts/install.sh --check
 ```
 
-If `libnvoptix.so.1` is unavailable, install a matching OptiX runtime or add a directory containing
-`libnvoptix.so.1`, `libnvidia-rtcore.so`, and `nvoptix.bin` to `LD_LIBRARY_PATH`. See
-[`submodules/README.md`](submodules/README.md) for the complete upstream build reference. No
-third-party licence is accepted on your behalf, and no Hugging Face mirror is configured.
+If `libnvoptix.so.1` is unavailable, install a matching OptiX runtime and add its directory
+(`libnvoptix.so.1`, `libnvidia-rtcore.so`, `nvoptix.bin`) to `LD_LIBRARY_PATH`;
+`scripts/install.sh`/`scripts/check_environment.py` preflight this and print an actionable error.
+See [`docs/INSTALLATION.md`](docs/INSTALLATION.md) for full prerequisites, CMake/OptiX notes and
+essential runtime setup, [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) for common failures,
+and [`submodules/README.md`](submodules/README.md) for the upstream build reference. No third-party
+licence is accepted on your behalf, and no Hugging Face mirror is configured.
 
 ## Dataset Preparation
 
@@ -141,35 +177,43 @@ them if you relocate the dataset.
 
 ## Public Illumination Prior
 
-Due to laboratory licensing and time constraints, the original GIFP generative illumination model
-is not publicly released at this time. Instead, `scripts/generate_prior.py` runs an external public
-backend (LuxDiT; see [`docs/MODELS.md`](docs/MODELS.md)) on 4–8 **training-only** views, and the
-following scripts build a confidence-weighted prior. Neither the LuxDiT weights nor the original
-generative model are included in this repository.
+Due to laboratory licensing and time constraints, the original GIFP generative illumination model is
+not publicly released at this time. Instead, the public implementation uses the external **LuxDiT**
+backend ([nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT), weights
+[nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT), plus required CogVideoX VAE/scheduler from
+[zai-org/CogVideoX-5b-I2V](https://huggingface.co/zai-org/CogVideoX-5b-I2V)) on 4–8 **training-only**
+views and builds a confidence-weighted prior. LuxDiT runs in its own Python 3.10 environment and is
+**optional**: it is not needed for rendering/relighting with released checkpoints or `--no_prior`
+training. Neither the LuxDiT weights nor the original generative model are included in this
+repository.
 
 ```bash
-export LUXDIT_REPO=/path/to/LuxDiT
-export LUXDIT_WEIGHTS=/path/to/weights   # contains CogVideoX-5b-I2V/ and LuxDiT/
-export LUXDIT_PYTHON=/path/to/luxdit_env/bin/python
-
-python scripts/generate_prior.py \
-  --images /path/to/train_view_images --output prior_predictions --seed 33
-
-python scripts/build_prior_manifest.py \
-  --pred_dir prior_predictions --scene helmet \
-  --transforms_train data_splits/helmet_relight/fireplace/transforms_train.json \
-  --calibration_json docs/luxdit_basis_calibration.json --height 64
-
-python scripts/fuse_prior.py \
-  --pred_dir prior_predictions \
-  --out_npz prior_luxdit_helmet_fireplace.npz \
-  --out_report prior_helmet_report.json
+bash scripts/install_luxdit.sh          # ./third_party/LuxDiT (pinned) + ./.luxdit_env (Python 3.10, PyTorch 2.4.1)
+bash scripts/download_prior_weights.sh  # public weights -> ./weights/{LuxDiT,CogVideoX-5b-I2V}
+python scripts/check_environment.py     # main env + CUDA/OptiX + LuxDiT env/repo + weight layout
 ```
 
-Fusion outputs the world-space prior `env`, directional confidence, low/high-frequency residuals,
-view weights, and a global reliability score. `docs/luxdit_basis_calibration.json` records the
-independent synthetic calibration used for the released priors. Training accepts `--prior_mode
-none` to run without a generative prior; no ground-truth environment map is used as a prior.
+Training with the public prior is automatic on the first run (8 evenly spaced training-only views
+through LuxDiT + `hdr_merger.py`, camera-basis transform, confidence-weighted fusion, then
+`--prior_npz`):
+
+```bash
+bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight
+```
+
+Default paths (`./third_party/LuxDiT`, `./weights`, `./.luxdit_env/bin/python`) are auto-detected;
+override with `LUXDIT_REPO`/`LUXDIT_WEIGHTS`/`LUXDIT_PYTHON` or the corresponding script options
+(`--repo`/`--weights`/`--python` for `generate_prior.py`, `--luxdit_repo`/`--luxdit_weights`/
+`--luxdit_python` for `benchmark_train.py`). `scripts/generate_prior.py --dry-run` prints the
+resolved commands without using a GPU.
+Manual `generate_prior.py` → `build_prior_manifest.py` → `fuse_prior.py` commands, weight layout
+details, and the HDR-merger orientation convention are documented in
+[`docs/LIGHTING_PRIOR.md`](docs/LIGHTING_PRIOR.md) and [`docs/MODELS.md`](docs/MODELS.md).
+
+`--no_prior` / `--prior_mode none` is the explicit no-prior mode (also
+`bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight --no_prior`).
+If a prior is requested but LuxDiT/weights are missing, the scripts fail with an actionable error;
+they never silently switch to no-prior and never use a ground-truth environment map as a prior.
 
 ## Training and Evaluation
 
@@ -200,7 +244,7 @@ bash run_recap.sh
 
 ```bash
 bash train.sh --dataset tensoir --scene lego
-bash train.sh --dataset syn4relight --scene chair
+bash train.sh --dataset syn4relight --scene chair --data_root /path/to/Synthetic4Relight
 bash train.sh --dataset recap --scene helmet
 ```
 
@@ -254,8 +298,9 @@ python train.py \
   illumination prior and never falls back to a ground-truth environment map.
 - The default schedule uses 10,000 iterations, 112 environment samples x 224 pixels plus a 48x48x24
   patch every 5 iterations, and a single unified configuration for all objects.
-- To resume from a saved state:
-  `python train.py -s ... -m ... --extra "--resume_checkpoint outputs/helmet/irhgp_10k/training_state.pt"`.
+- To resume from a saved state (the public trainer writes
+  `point_cloud/iteration_<N>/training_state.pt`; `train.sh --resume` finds the latest one):
+  `python train.py -s ... -m ... --extra "--resume_checkpoint outputs/helmet/irhgp_10k/point_cloud/iteration_10000/training_state.pt"`.
 - The foreground/background convention follows the alpha channel of the ReCap images; background is
   black during rendering and evaluation.
 

@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 import benchmark_data as bd
+import luxdit_paths as lp
 
 
 def prior_paths(dataset, scene, output_root):
@@ -34,7 +35,7 @@ def luxdit_settings(args_like=None, env=None):
     get = lambda k, d=None: getattr(args_like, k, None) if args_like is not None else None
     repo = get("luxdit_repo") or env.get("LUXDIT_REPO")
     weights = get("luxdit_weights") or env.get("LUXDIT_WEIGHTS")
-    python = get("luxdit_python") or env.get("LUXDIT_PYTHON") or sys.executable
+    python = get("luxdit_python") or env.get("LUXDIT_PYTHON") or lp.resolve_luxdit_python(None, env)
     return repo, weights, python
 
 
@@ -46,9 +47,15 @@ def plan_and_prepare_prior(dataset, scene, data_root, output_root, repo_root=Non
     repo_root = repo_root or bd.repo_root_from_script()
     pp = prior_paths(dataset, scene, output_root)
     calib = os.path.abspath(calibration_json or os.path.join(repo_root, "docs", "luxdit_basis_calibration.json"))
-    env_repo = luxdit_repo or os.environ.get("LUXDIT_REPO") or "<LUXDIT_REPO>"
-    env_weights = luxdit_weights or os.environ.get("LUXDIT_WEIGHTS") or "<LUXDIT_WEIGHTS>"
-    env_python = luxdit_python or os.environ.get("LUXDIT_PYTHON") or sys.executable
+    try:
+        res = lp.resolve_all(repo=luxdit_repo, weights=luxdit_weights, python=luxdit_python,
+                             env=os.environ, repo_root=repo_root, require=not dry_run,
+                             require_python=not dry_run)
+    except lp.LuxDiTPathError as e:
+        raise RuntimeError(str(e))
+    env_repo = res["repo"]
+    env_weights = res["weights"]
+    env_python = res["python"] or "<LUXDIT_PYTHON>"
     py = sys.executable
     cmds = []
     info = {"dataset": dataset, "scene": scene, "prior_npz": pp["npz"], "prior_report": pp["report"],
@@ -66,21 +73,15 @@ def plan_and_prepare_prior(dataset, scene, data_root, output_root, repo_root=Non
             [py, os.path.join(repo_root, "scripts", "fuse_prior.py"), "--pred_dir", pp["pred_dir"],
              "--out_npz", pp["npz"], "--out_report", pp["report"], "--height", "256", "--low_height", "64"],
         ]
-        if "<LUXDIT" in env_repo or "<LUXDIT" in env_weights:
-            info["warnings"].append("LUXDIT_REPO/LUXDIT_WEIGHTS not configured; actual run will require them or --no_prior")
+        for e in res["errors"]:
+            info["warnings"].append(e)
+        if res["layout"]["layout"] == "flat":
+            info["warnings"].append("flat LuxDiT weight layout detected; run scripts/download_prior_weights.sh "
+                                    "to create the canonical <weights>/LuxDiT/{luxdit_image,hdr_merge_mlp} layout")
         info["commands"] = [" ".join(shlex.quote(c) for c in cmd) for cmd in cmds]
         return info
 
-    # Actual execution: require LuxDiT configuration and existing calibration/scripts.
-    if not luxdit_repo or not luxdit_weights:
-        raise RuntimeError(
-            "LuxDiT prior generation requested, but LUXDIT_REPO/LUXDIT_WEIGHTS are not set. "
-            "Obtain LuxDiT and CogVideoX-5b-I2V weights (see docs/MODELS.md), set LUXDIT_REPO, "
-            "LUXDIT_WEIGHTS and LUXDIT_PYTHON, or pass --no_prior explicitly to run without a prior.")
-    if not os.path.isdir(luxdit_repo):
-        raise FileNotFoundError("LUXDIT_REPO does not exist: " + luxdit_repo)
-    if not os.path.isdir(luxdit_weights):
-        raise FileNotFoundError("LUXDIT_WEIGHTS does not exist: " + luxdit_weights)
+    # Actual execution: resolve_all(require=True) above already validated repo/weights/python/calibration location.
     if not os.path.isfile(calib):
         raise FileNotFoundError("calibration JSON not found: " + calib)
     bd.ensure_cache(dataset, scene, data_root=data_root, output_root=output_root, need_train=True,
@@ -98,7 +99,7 @@ def plan_and_prepare_prior(dataset, scene, data_root, output_root, repo_root=Non
     os.makedirs(pp["work_dir"], exist_ok=True)
     cmds = [
         [py, os.path.join(repo_root, "scripts", "generate_prior.py"), "--backend", "luxdit",
-         "--repo", luxdit_repo, "--weights", luxdit_weights, "--python", luxdit_python or sys.executable,
+         "--repo", env_repo, "--weights", env_weights, "--python", env_python,
          "--images", pp["input_images"], "--output", pp["pred_dir"], "--seed", "33"],
         [py, os.path.join(repo_root, "scripts", "build_prior_manifest.py"),
          "--pred_dir", pp["pred_dir"], "--transforms_train", os.path.join(bd.cache_dir_for(dataset, scene, output_root), "transforms_train.json"),

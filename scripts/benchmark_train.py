@@ -22,6 +22,12 @@ if HERE not in sys.path:
 import benchmark_data as bd
 import benchmark_prior as bp
 
+REPO_ROOT = os.path.dirname(HERE)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+from irhgp.training.resume_utils import (final_training_state_path, find_latest_training_state,
+                                         read_state_iteration)
+
 
 def load_config(path):
     txt = open(path).read()
@@ -66,10 +72,11 @@ def parse_args(argv=None):
     ap.add_argument("--prior_npz", default=None, help="existing fused public-prior .npz")
     ap.add_argument("--no_prior", action="store_true", help="explicitly run without the public illumination prior")
     ap.add_argument("--skip_geometry", action="store_true", help="reuse existing geometry checkpoint; never run stage 1")
-    ap.add_argument("--resume", action="store_true", help="resume stage 2 from <model_dir>/training_state.pt")
+    ap.add_argument("--resume", action="store_true", help="resume stage 2 from the latest point_cloud/iteration_*/training_state.pt (or legacy model_dir/training_state.pt)")
+    ap.add_argument("--resume_checkpoint", default=None, help="explicit training_state.pt path for resume (overrides --resume discovery)")
     ap.add_argument("--config", default=None, help="override benchmark config path")
     ap.add_argument("--no_clearcoat", action="store_true", help="disable clearcoat through train.py --no_clearcoat")
-    ap.add_argument("--gpu", default=None, help="CUDA_VISIBLE_DEVICES value for child jobs (default: inherit or 0)")
+    ap.add_argument("--gpu", default=None, help="CUDA_VISIBLE_DEVICES value for child jobs (default: inherit; never forced to 0)")
     ap.add_argument("--prior_calibration", default=None, help="calibration JSON for LuxDiT prior manifest")
     ap.add_argument("--luxdit_repo", default=None, help="LuxDiT repo path (default $LUXDIT_REPO)")
     ap.add_argument("--luxdit_weights", default=None, help="LuxDiT/CogVideoX weight root (default $LUXDIT_WEIGHTS)")
@@ -83,7 +90,8 @@ def _child_env(a, repo_root):
     if a.gpu is not None:
         env["CUDA_VISIBLE_DEVICES"] = str(a.gpu)
     elif not env.get("CUDA_VISIBLE_DEVICES"):
-        env["CUDA_VISIBLE_DEVICES"] = "0"
+        print("[train] note: CUDA_VISIBLE_DEVICES is unset; PyTorch will use the default visible device. "
+              "On multi-GPU hosts export CUDA_VISIBLE_DEVICES to the desired GPU id/UUID.", file=sys.stderr, flush=True)
     irgs_root = env.get("IRGS_ROOT") or os.path.join(repo_root, "submodules", "IRGS")
     env["IRGS_ROOT"] = irgs_root
     env["PYTHONPATH"] = irgs_root + os.pathsep + repo_root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
@@ -140,7 +148,7 @@ def run_scene(a, dataset, scene, repo_root, output_root, cfg, config_path, geom_
     refgs_path = os.path.abspath(a.refgs_ckpt) if a.refgs_ckpt else os.path.join(refgs_dir, f"chkpnt{geom_iter}.pth")
     final_iter = iters
     expected_final_pc = os.path.join(model_dir, "point_cloud", f"iteration_{final_iter}", "point_cloud.ply")
-    expected_final_state = os.path.join(model_dir, "training_state.pt")
+    expected_final_state = final_training_state_path(model_dir, final_iter)
 
     # ---------------- prior plan ----------------
     prior_plan = None
@@ -156,10 +164,14 @@ def run_scene(a, dataset, scene, repo_root, output_root, cfg, config_path, geom_
         clean_prior = os.path.join(repo_root, "prior_cache", f"prior_luxdit_{scene}_fireplace.npz")
         if os.path.exists(clean_prior):
             prior_path = clean_prior
+        elif a.dry_run:
+            print(f"[recap] WARNING: no clean public-prior file found at {clean_prior}; an actual run without "
+                  f"--no_prior/--prior_npz will fail instead of silently disabling the prior.", flush=True)
+            prior_plan = None
         else:
-            prior_mode_none = True
-            print(f"[recap] no clean public-prior file found at {clean_prior}; using the original ReCap "
-                  f"no-prior path (--prior_mode none). Pass --prior_npz PATH to use a prior explicitly.", flush=True)
+            raise RuntimeError(
+                f"ReCap prior not found at {clean_prior}. Pass --prior_npz PATH to use a prior, or pass "
+                "--no_prior explicitly to run the no-prior ablation. Automatic silent fallback to no-prior is disabled.")
     else:
         pp = bp.prior_paths(dataset, scene, output_root)
         if os.path.exists(pp["npz"]):
@@ -203,10 +215,30 @@ def run_scene(a, dataset, scene, repo_root, output_root, cfg, config_path, geom_
     train_cfg = cfg.get("train", {})
     save_list = train_cfg.get("save_iterations", [final_iter])
     extra_parts = []
-    if a.resume:
-        ts = os.path.join(model_dir, "training_state.pt")
-        if not a.dry_run and not os.path.exists(ts):
-            raise FileNotFoundError("--resume requested but training_state.pt missing: " + ts)
+    if a.resume or a.resume_checkpoint:
+        if a.resume_checkpoint:
+            ts = os.path.abspath(a.resume_checkpoint)
+        else:
+            ts = find_latest_training_state(model_dir, max_iteration=final_iter)
+        if ts is None:
+            searched = os.path.join(model_dir, "point_cloud", "iteration_*", "training_state.pt")
+            if not a.dry_run:
+                raise FileNotFoundError(
+                    f"--resume requested but no training_state.pt found under {searched} or legacy "
+                    f"{os.path.join(model_dir, 'training_state.pt')}")
+            ts = os.path.join(model_dir, "point_cloud", f"iteration_<latest_<= {final_iter}>", "training_state.pt")
+        elif not a.dry_run and not os.path.isfile(ts):
+            raise FileNotFoundError("--resume checkpoint not found: " + ts)
+        if not a.dry_run:
+            ck_iter = read_state_iteration(ts)
+            if ck_iter is None:
+                raise RuntimeError(f"Could not verify the stored 'iteration' in resume checkpoint: {ts}")
+            if ck_iter > final_iter:
+                raise RuntimeError(f"Resume checkpoint iteration {ck_iter} exceeds the target iteration {final_iter}: {ts}")
+            if ck_iter >= final_iter:
+                raise RuntimeError(f"Resume checkpoint is already at iteration {ck_iter} (target {final_iter}); "
+                                   "nothing to resume. Pass a checkpoint before the target or raise --iterations.")
+        print(f"[train] resume from {ts}", flush=True)
         extra_parts += ["--resume_checkpoint", ts]
     if a.iterations is not None:
         saves = sorted(set([int(x) for x in save_list if isinstance(x, (int, float)) and int(x) < final_iter] + [int(final_iter)]))
@@ -289,8 +321,11 @@ def run_scene(a, dataset, scene, repo_root, output_root, cfg, config_path, geom_
     r = subprocess.run(stage2_cmd, cwd=repo_root, env=env)
     if r.returncode != 0:
         raise RuntimeError(f"stage-2 train.py failed (rc={r.returncode})")
-    if not os.path.isfile(expected_final_pc) or not os.path.isfile(expected_final_state):
-        raise RuntimeError(f"stage 2 finished but expected final outputs were not saved: {expected_final_pc}, {expected_final_state}")
+    final_state_ok = os.path.isfile(expected_final_state) or os.path.isfile(os.path.join(model_dir, "training_state.pt"))
+    if not os.path.isfile(expected_final_pc) or not final_state_ok:
+        raise RuntimeError(
+            f"stage 2 finished but expected final outputs were not saved: {expected_final_pc}, "
+            f"{expected_final_state} (or legacy {os.path.join(model_dir, 'training_state.pt')})")
     print(f"[train] done {dataset}/{scene}: final iteration {final_iter} -> {expected_final_pc}", flush=True)
     return 0
 
