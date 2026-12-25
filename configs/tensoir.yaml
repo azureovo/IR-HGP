@@ -1,5 +1,5 @@
 {
-  "_comment": "IR-HGP benchmark configuration for TensoIR official IRGS protocol: geometry 50,000 iterations + inverse rendering 20,000 iterations; training sampling aligned to IRGS --diffuse_sample_num 256 with 1024 shaded pixels/step (IR-HGP patch supervision retained; see docs/BENCHMARKS.md).",
+  "_comment": "IR-HGP benchmark configuration for TensoIR official IRGS protocol: geometry 50,000 iterations + inverse rendering 20,000 iterations; training sampling aligned to IRGS --diffuse_sample_num 256 with 1024 shaded pixels/step (IR-HGP patch supervision retained).",
   "geometry_iterations": 50000,
   "train": {
     "iterations": 20000,

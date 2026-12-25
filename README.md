@@ -4,14 +4,12 @@
   <img src="assets/rotating_relight.gif" width="42%" alt="Continuous environment-rotation relighting rendered with the released ficus checkpoint.">
 </p>
 
-## Overview
+Official implementation of **IR-HGP: Physically-Aware Gaussian Inverse Rendering for High-Illumination Scenes via Generative Priors** (CVPR 2026 Highlight; Qingan Zhang, Wensheng Li, Chengying Gao, Sun Yat-Sen University).
+[Project Page](https://azureovo.github.io/IR-HGP/) | [Paper](https://openaccess.thecvf.com/content/CVPR2026/html/Zhang_IR-HGP_Physically-Aware_Gaussian_Inverse_Rendering_for_High-Illumination_Scenes_via_Generative_CVPR_2026_paper.html)
 
-In the public implementation, geometry is initialized with the Ref-Gaussian / 2DGS stage of IRGS;
-HVD combines a fused TSDF/BVH proxy mesh with Gaussian soft visibility for global direct light;
-illumination is regularized by an offline, training-only public prior whose LuxDiT predictions are
-fused with reliability confidence (and can be disabled); materials follow a metallic-roughness
-Cook-Torrance BRDF with multiple importance sampling and an optional learnable clearcoat lobe; and
-PARC is realized by a learnable tone curve with physics-aware photometric losses. [Project Page](https://azureovo.github.io/IR-HGP/)
+## Checkpoints
+
+Pre-trained checkpoints for the four ReCap RelightObj objects (`helmet`, `toaster`, `musclecar`, `ficus`) are available in the [`v1.0.0` release](https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0). See [`CHECKPOINTS.md`](https://github.com/azureovo/IR-HGP/releases/download/v1.0.0/CHECKPOINTS.md) for the weight layout and rendering/relighting instructions.
 
 ## Installation
 
@@ -57,20 +55,16 @@ export PYTHONPATH=$IRGS_ROOT:$PWD
 bash scripts/install.sh --check
 ```
 
-If `libnvoptix.so.1` is unavailable, install a matching OptiX runtime and add its directory
-(`libnvoptix.so.1`, `libnvidia-rtcore.so`, `nvoptix.bin`) to `LD_LIBRARY_PATH`;
-`scripts/install.sh`/`scripts/check_environment.py` preflight this and print an actionable error.
-See [`docs/INSTALLATION.md`](docs/INSTALLATION.md) for full prerequisites, CMake/OptiX notes and
-essential runtime setup, [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) for common failures,
-and [`submodules/README.md`](submodules/README.md) for the upstream build reference. No third-party
-licence is accepted on your behalf, and no Hugging Face mirror is configured.
+If `libnvoptix.so.1` is unavailable, install a matching OptiX runtime and add its directory to
+`LD_LIBRARY_PATH`; `scripts/install.sh` and `scripts/check_environment.py` preflight this and print
+an actionable error. See [`submodules/README.md`](submodules/README.md) for the upstream IRGS build
+reference.
 
 ## Dataset Preparation
 
 Three benchmarks are supported: **ReCap RelightObj** (the protocol used for the released
-checkpoints), and **Synthetic4Relight** and **TensoIR** (benchmark protocol following
-[IRGS](https://github.com/LogosIntelligenceLab/IRGS)). Complete directory layouts, conversion notes
-and metric definitions are documented in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+checkpoints), and **Synthetic4Relight** and **TensoIR** (following
+[IRGS](https://github.com/LogosIntelligenceLab/IRGS)).
 
 | <div align="center">Dataset</div> | <div align="center">Synthetic4Relight</div> | <div align="center">TensoIR</div> | <div align="center">ReCap RelightObj</div> |
 |---|:-:|:-:|:-:|
@@ -80,23 +74,19 @@ and metric definitions are documented in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.
 
 Download the official Synthetic4Relight release and place it as `data/Synthetic4Relight/`. The
 relighting environment maps `envmap6.exr` and `envmap12.exr` are distributed with IRGS under
-`assets/env_map/` and are resolved from `$IRGS_ROOT/assets/env_map` or `--env_root`. The benchmark
-reads the official files directly and writes a converted training cache under
-`<output_root>/_cache/syn4relight/<scene>/` without modifying the original data.
+`assets/env_map/` and are resolved from `$IRGS_ROOT/assets/env_map` or `--env_root`.
 
 ### TensoIR
 
 Download `TensoIR_Synthetic` (including `Environment_Maps/high_res_envmaps_2k/`) and place it as
-`data/TensoIR_Synthetic/`. The original RGBA PNGs are used as-is; only standardized transform
-metadata is cached under `<output_root>/_cache/tensoir/<scene>/`.
+`data/TensoIR_Synthetic/`. The original RGBA PNGs are used as-is; standardized transform metadata
+is cached under `<output_root>/_cache/tensoir/<scene>/`.
 
 ### ReCap RelightObj
 
 This implementation is evaluated on the **ReCap RelightObj** dataset (CVPR 2025) with its HDR
 environment maps. Download the dataset and `high_res_env_maps_1k` from the official ReCap repository
-([github.com/jingzhi/ReCap](https://github.com/jingzhi/ReCap)) under their terms. The paper uses a
-curated dataset and split; the public implementation uses the ReCap RelightObj export described
-below, so numerical results are not necessarily directly comparable to the paper's original tables.
+([github.com/jingzhi/ReCap](https://github.com/jingzhi/ReCap)) under their terms.
 
 Official `RelightObj` stores images and transforms per object across eight environments. This
 implementation expects each object/environment pair in its own folder (`AboutData` layout). The
@@ -151,15 +141,14 @@ them if you relocate the dataset.
 
 ## Public Illumination Prior
 
-Due to laboratory licensing and time constraints, the original GIFP generative illumination model is
-not publicly released at this time. Instead, the public implementation uses the external **LuxDiT**
-backend ([nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT), weights
-[nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT), plus required CogVideoX VAE/scheduler from
-[zai-org/CogVideoX-5b-I2V](https://huggingface.co/zai-org/CogVideoX-5b-I2V)) on 4–8 **training-only**
-views and builds a confidence-weighted prior. LuxDiT runs in its own Python 3.10 environment and is
-**optional**: it is not needed for rendering/relighting with released checkpoints or `--no_prior`
-training. Neither the LuxDiT weights nor the original generative model are included in this
-repository.
+The public implementation uses LuxDiT as an alternative to the original generative illumination
+prior. Implementation details and results may differ from those reported in the paper. LuxDiT
+([nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT), weights
+[nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT), plus the required CogVideoX VAE/scheduler from
+[zai-org/CogVideoX-5b-I2V](https://huggingface.co/zai-org/CogVideoX-5b-I2V)) runs on 4–8
+training-only views and is **optional**: it is not needed for rendering/relighting with released
+checkpoints or `--no_prior` training. LuxDiT weights and the original generative model are not
+included in this repository.
 
 ```bash
 bash scripts/install_luxdit.sh          # ./third_party/LuxDiT (pinned) + ./.luxdit_env (Python 3.10, PyTorch 2.4.1)
@@ -167,34 +156,24 @@ bash scripts/download_prior_weights.sh  # public weights -> ./weights/{LuxDiT,Co
 python scripts/check_environment.py     # main env + CUDA/OptiX + LuxDiT env/repo + weight layout
 ```
 
-Training with the public prior is automatic on the first run (8 evenly spaced training-only views
-through LuxDiT + `hdr_merger.py`, camera-basis transform, confidence-weighted fusion, then
-`--prior_npz`):
+Training with the public prior runs automatically on the first run:
 
 ```bash
 bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight
 ```
 
 Default paths (`./third_party/LuxDiT`, `./weights`, `./.luxdit_env/bin/python`) are auto-detected;
-override with `LUXDIT_REPO`/`LUXDIT_WEIGHTS`/`LUXDIT_PYTHON` or the corresponding script options
-(`--repo`/`--weights`/`--python` for `generate_prior.py`, `--luxdit_repo`/`--luxdit_weights`/
-`--luxdit_python` for `benchmark_train.py`). `scripts/generate_prior.py --dry-run` prints the
-resolved commands without using a GPU.
-Manual `generate_prior.py` → `build_prior_manifest.py` → `fuse_prior.py` commands, weight layout
-details, and the HDR-merger orientation convention are documented in
-[`docs/LIGHTING_PRIOR.md`](docs/LIGHTING_PRIOR.md) and [`docs/MODELS.md`](docs/MODELS.md).
-
-`--no_prior` / `--prior_mode none` is the explicit no-prior mode (also
-`bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight --no_prior`).
-If a prior is requested but LuxDiT/weights are missing, the scripts fail with an actionable error;
-they never silently switch to no-prior and never use a ground-truth environment map as a prior.
+override with `LUXDIT_REPO`/`LUXDIT_WEIGHTS`/`LUXDIT_PYTHON` or the corresponding script options.
+`scripts/generate_prior.py --dry-run` prints the resolved commands without using a GPU. A prior can
+also be built manually with `scripts/generate_prior.py`, `scripts/build_prior_manifest.py` and
+`scripts/fuse_prior.py`; `configs/luxdit_basis_calibration.json` stores the LuxDiT camera-convention
+calibration. Pass `--no_prior` (or `--prior_mode none`) to train without the prior; if a prior is
+requested but LuxDiT or its weights are missing, the scripts fail with an actionable error.
 
 ## Training and Evaluation
 
 We provide scripts for training and evaluating IR-HGP on Synthetic4Relight, TensoIR, and ReCap
-RelightObj. The Synthetic4Relight and TensoIR entry points follow the official IRGS dataset
-conventions and two-stage iteration budgets, while the existing ReCap RelightObj workflow is
-preserved unchanged.
+RelightObj.
 
 ### Synthetic4Relight
 
@@ -229,12 +208,10 @@ bash eval.sh --dataset tensoir --scene lego
 bash eval.sh --dataset syn4relight --scene chair
 ```
 
-Add `--dry_run` to print the full commands, paths and budgets without launching GPU jobs. Data,
-output and environment roots can be overridden with `--data_root`, `--output_root`, `--env_root`
-or the `DATA_ROOT`, `OUTPUT_ROOT` and `ENV_ROOT` environment variables. Pass `--no_prior` to run
-explicitly without the public illumination prior. Precomputed geometry checkpoints
-(`--refgs_ckpt` / `--skip_geometry`), resume, custom configs, albedo-scale alignment and the exact
-metric definitions are described in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+Add `--dry_run` to print the commands and paths without launching GPU jobs. Data, output and
+environment roots can be overridden with `--data_root`, `--output_root`, `--env_root` or the
+`DATA_ROOT`, `OUTPUT_ROOT` and `ENV_ROOT` environment variables. Pass `--no_prior` to run explicitly
+without the public illumination prior.
 
 ### ReCap RelightObj (Default Configuration)
 
@@ -250,14 +227,12 @@ python train.py \
 ```
 
 - If `--refgs_ckpt` is omitted, `train.py` runs the Ref-Gaussian geometry stage first; otherwise it
-  loads the provided train-split geometry checkpoint.
-- If `--prior_npz` is omitted or `--prior_mode none` is passed, training runs without the public
-  illumination prior and never falls back to a ground-truth environment map.
-- The default schedule uses 10,000 iterations, 112 environment samples x 224 pixels plus a 48x48x24
-  patch every 5 iterations, and a single unified configuration for all objects.
-- To resume from a saved state (the public trainer writes
-  `point_cloud/iteration_<N>/training_state.pt`; `train.sh --resume` finds the latest one):
-  `python train.py -s ... -m ... --extra "--resume_checkpoint outputs/helmet/irhgp_10k/point_cloud/iteration_10000/training_state.pt"`.
+  loads the provided geometry checkpoint.
+- If `--prior_npz` is omitted or `--prior_mode none` is passed, training runs without the
+  illumination prior.
+- To resume from a saved state, pass
+  `--extra "--resume_checkpoint outputs/helmet/irhgp_10k/point_cloud/iteration_10000/training_state.pt"`
+  (`train.sh --resume` finds the latest state).
 - The foreground/background convention follows the alpha channel of the ReCap images; background is
   black during rendering and evaluation.
 
@@ -309,8 +284,8 @@ python evaluate.py -m outputs/helmet/irhgp_10k \
 ```
 
 `evaluate.py` reports PSNR, SSIM, VGG LPIPS, foreground PSNR/MAE, top-5% highlight MAE, and
-environment log-luminance correlation/MSE/energy ratio. The multi-object benchmark comparing the
-official IRGS baseline and IR-HGP uses 20 fixed test views, NVS on fireplace, relighting on
+environment log-luminance correlation/MSE/energy ratio. The multi-object benchmark compares IR-HGP
+with the official IRGS baseline using 20 fixed test views, NVS on fireplace, relighting on
 courtyard/forest/snow/sunset, and 128/256 environment samples:
 
 ```bash
@@ -324,11 +299,10 @@ python scripts/eval_all.py \
   --out_dir outputs/eval_final
 ```
 
-or `bash scripts/run_benchmark.sh` with the corresponding environment variables. Evaluation uses
-800x800 sRGB output, black background, deterministic sampling, and identical cameras/environments
-for both methods. Material diagnostics, environment panels, and videos can be generated with
-`scripts/material_diagnostics.py`, `scripts/export_environment.py`, `scripts/render_videos.py`, and
-`scripts/make_assets.py`. Further details are given in [`docs/`](docs/).
+or `bash scripts/run_benchmark.sh` with the corresponding environment variables. Material
+diagnostics, environment maps and videos can be generated with
+`scripts/material_diagnostics.py`, `scripts/export_environment.py`, `scripts/render_videos.py` and
+`scripts/make_assets.py`.
 
 ## Citation
 
@@ -345,14 +319,13 @@ for both methods. Material diagnostics, environment panels, and videos can be ge
 
 ## Acknowledgements
 
-This implementation builds on the following open-source projects, models, and datasets. We thank
-the authors and maintainers of these projects; if you use this code or the released checkpoints,
-please also cite the corresponding papers and follow their licenses (see
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full license terms).
+This implementation builds on the following open-source projects, models, and datasets. If you use
+this code or the released checkpoints, please also cite the corresponding papers and follow their
+licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full terms).
 
 - **IRGS** — [LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS) (CVPR 2025):
-  provides the 2D Gaussian rasterizer, OptiX surfel tracer, Ref-Gaussian geometry stage, and the
-  official IRGS baseline.
+  2D Gaussian rasterizer, OptiX surfel tracer, Ref-Gaussian geometry stage, and the official IRGS
+  baseline.
 - **Ref-Gaussian** — [fudan-zvg/ref-gaussian](https://github.com/fudan-zvg/ref-gaussian): geometry
   initialization methodology used in the Ref-Gaussian stage.
 - **2D Gaussian Splatting** — [hbb1/2d-gaussian-splatting](https://github.com/hbb1/2d-gaussian-splatting)
@@ -375,8 +348,7 @@ please also cite the corresponding papers and follow their licenses (see
 ## License
 
 See [`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This
-repository does not redistribute third-party source code, model weights, or datasets. IRGS, 2DGS,
+repository does not redistribute third-party source code, model weights, or datasets; IRGS, 2DGS,
 Ref-Gaussian, ReCap RelightObj, LuxDiT, CogVideoX, and nvdiffrast remain under their respective
-upstream licenses; no MIT licensing is asserted for derivative or third-party components. This
-code and the released checkpoints are provided for non-commercial academic research use only;
-commercial use requires clearing every upstream license.
+upstream licenses. This code and the released checkpoints are provided for non-commercial academic
+research use only.

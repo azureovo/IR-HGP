@@ -47,7 +47,7 @@ IR-HGP repository root (see `scripts/install.sh` and the README). IRGS provides:
   cd /path/to/nvdiffrast && git checkout tags/v0.3.1 && pip install .
   ```
 - **LuxDiT** (optional public illumination-prior backend, not needed for rendering with released
-  checkpoints): see `docs/MODELS.md`.
+  checkpoints): see the README (`Public Illumination Prior`) and the `v1.0.0` release `CHECKPOINTS.md`.
 
 See `THIRD_PARTY_NOTICES.md` for license and redistribution notes. No third-party licenses are
 accepted on the user's behalf.

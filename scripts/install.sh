@@ -31,7 +31,7 @@ fi
 if [ -z "${IRGS_ROOT:-}" ] || [ ! -d "$IRGS_ROOT" ]; then
   echo "[install] IRGS checkout not found. Run from the repository root:" >&2
   echo "  git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS && cd submodules/IRGS && git checkout c484710c17de48b0ee0097135a01b96aaf917d7f && cd ../.." >&2
-  echo "  then build diff-surfel-rasterization / simple-knn / raytracing / surfel_tracer per docs/INSTALLATION.md and set IRGS_ROOT." >&2
+  echo "  then build diff-surfel-rasterization / simple-knn / raytracing / surfel_tracer per README.md (Installation) and set IRGS_ROOT." >&2
   exit 1
 fi
 export IRGS_ROOT
@@ -57,11 +57,11 @@ def _have(name):
 if not (_have("libnvoptix.so.1") or _have("libnvoptix.so.550.107.02")):
     _err("OptiX runtime libnvoptix.so.1 not found on LD_LIBRARY_PATH/ldconfig. Install a matching OptiX runtime "
          "(libnvoptix.so.1, libnvidia-rtcore.so, nvoptix.bin) and add its directory to LD_LIBRARY_PATH; "
-         "see docs/TROUBLESHOOTING.md.")
+         "see README.md (Installation).")
 probe = subprocess.run([sys.executable, "-c", "import diff_surfel_rasterization, simple_knn, surfel_tracer; print('EXT_OK')"],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 if probe.returncode != 0 or "EXT_OK" not in probe.stdout:
-    _err("IRGS CUDA/OptiX extension import failed (rc=%s): %s; likely OptiX runtime mismatch or missing CUDA extension build; see docs/INSTALLATION.md and docs/TROUBLESHOOTING.md." % (probe.returncode, probe.stdout.strip()[-1200:]))
+    _err("IRGS CUDA/OptiX extension import failed (rc=%s): %s; likely OptiX runtime mismatch or missing CUDA extension build; see README.md (Installation)." % (probe.returncode, probe.stdout.strip()[-1200:]))
 
 try:
     import torch
@@ -71,7 +71,7 @@ try:
     print("[install] IRGS extensions + IR-HGP modules import OK; version", irhgp.__version__)
 except Exception as e:
     print("[install] ERROR: import check failed:", type(e).__name__, e, file=sys.stderr)
-    print("[install] Build the IRGS CUDA/OptiX extensions and nvdiffrast v0.3.1 per docs/INSTALLATION.md.", file=sys.stderr)
+    print("[install] Build the IRGS CUDA/OptiX extensions and nvdiffrast v0.3.1 per README.md (Installation).", file=sys.stderr)
     sys.exit(3)
 PY
 echo "[install] OK"

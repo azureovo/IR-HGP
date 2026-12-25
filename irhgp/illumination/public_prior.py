@@ -5,7 +5,7 @@ All functions expect torch tensors. No dependency on private training code or mo
 This file starts from the provided starter kit `public_prior.py` (functions unchanged:
 directions/sample/to_world/energy/fuse/prior_loss/parc) and appends the IRGS EnvLight
 integration helpers (init_env_from_prior / query_env_world / prior_weight_schedule /
-load_prior_npz).  See docs/method_mapping.md for evidence levels.
+load_prior_npz).
 """
 import json
 import math

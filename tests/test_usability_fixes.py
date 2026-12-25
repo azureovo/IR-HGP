@@ -146,7 +146,7 @@ class LuxDiTPathTests(unittest.TestCase):
 class PriorDocsNoDoubleRotationTests(unittest.TestCase):
     def test_calibration_center_matches_hdr_merger_roll(self):
         import json
-        with open(os.path.join(REPO_ROOT, "docs", "luxdit_basis_calibration.json")) as f:
+        with open(os.path.join(REPO_ROOT, "configs", "luxdit_basis_calibration.json")) as f:
             cal = json.load(f)
         self.assertEqual(cal["selected"]["center"], "+Z")
         self.assertEqual(cal["selected"]["signs"], [1, 1, 1])

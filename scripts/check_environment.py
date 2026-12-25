@@ -81,7 +81,7 @@ def check_irhgp(args):
                 rep["modules"][m] = "OK"
             else:
                 detail = probe.stdout.strip().splitlines()[-1] if probe.stdout.strip() else ""
-                rep["modules"][m] = "FAIL: import rc=%s %s (check OptiX runtime; see docs/TROUBLESHOOTING.md)" % (probe.returncode, detail[:160])
+                rep["modules"][m] = "FAIL: import rc=%s %s (check OptiX runtime; see README.md, Installation)" % (probe.returncode, detail[:160])
                 rep["ok"] = False
             continue
         try:
@@ -221,7 +221,7 @@ def main():
     print("PASS" if ok else "FAIL / INCOMPLETE")
     if not r["ok"]:
         print("Next: run `bash scripts/install.sh` (after activating the irhgp env), build IRGS CUDA/OptiX extensions, "
-              "and install matching OptiX runtime libs (see docs/TROUBLESHOOTING.md).")
+              "and install matching OptiX runtime libs (see README.md, Installation).")
     if "luxdit" in out and not out["luxdit"]["ok"]:
         print("Next (optional prior): `bash scripts/install_luxdit.sh`, `bash scripts/download_prior_weights.sh`, "
               "then re-run this check; or pass --no_prior explicitly to train without a prior.")

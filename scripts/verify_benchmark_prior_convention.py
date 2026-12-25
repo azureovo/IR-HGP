@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CPU-only check that the LuxDiT prior camera calibration convention is applicable.
 
-The released ReCap prior uses `docs/luxdit_basis_calibration.json` with center +Z and signs
+The released ReCap prior uses `configs/luxdit_basis_calibration.json` with center +Z and signs
 [1,1,1]: LuxDiT EXR maps are assumed centered on the camera forward direction, with local axes
 matching the OpenGL/Blender c2w columns (local +X = camera right, +Y = camera up, +Z = -c2w_z).
 This script checks that Synthetic4Relight / TensoIR transforms follow the same OpenGL c2w camera
@@ -98,7 +98,7 @@ def main():
     result = check_frames(frames, f"{dataset}/{a.scene}")
     result["synthetic"] = synthetic_check()
     result["calibration_note"] = (
-        "docs/luxdit_basis_calibration.json uses selected M_fwd with center +Z and signs [1,1,1] "
+        "configs/luxdit_basis_calibration.json uses selected M_fwd with center +Z and signs [1,1,1] "
         "relative to OpenGL/Blender camera-to-world frames; map_to_world maps canonical local +Z "
         "to camera forward (-c2w_z). Dataset transforms are checked against this convention without "
         "using any GT environment map.")

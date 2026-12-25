@@ -46,7 +46,7 @@ def plan_and_prepare_prior(dataset, scene, data_root, output_root, repo_root=Non
     dataset = bd.normalize_dataset(dataset)
     repo_root = repo_root or bd.repo_root_from_script()
     pp = prior_paths(dataset, scene, output_root)
-    calib = os.path.abspath(calibration_json or os.path.join(repo_root, "docs", "luxdit_basis_calibration.json"))
+    calib = os.path.abspath(calibration_json or os.path.join(repo_root, "configs", "luxdit_basis_calibration.json"))
     try:
         res = lp.resolve_all(repo=luxdit_repo, weights=luxdit_weights, python=luxdit_python,
                              env=os.environ, repo_root=repo_root, require=not dry_run,
