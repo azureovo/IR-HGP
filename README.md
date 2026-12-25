@@ -13,29 +13,6 @@ fused with reliability confidence (and can be disabled); materials follow a meta
 Cook-Torrance BRDF with multiple importance sampling and an optional learnable clearcoat lobe; and
 PARC is realized by a learnable tone curve with physics-aware photometric losses. [Project Page](https://azureovo.github.io/IR-HGP/)
 
-## Quick start
-
-| Workflow | Required setup | Entry point |
-|---|---|---|
-| **A. Render with Pretrained Models** | `irhgp` env only; **no LuxDiT needed** | Unzip a released checkpoint into `checkpoints/<object>/`; `python render.py -m <model> -s <scene> ...` / `python relight.py ...` (see [`docs/MODELS.md`](docs/MODELS.md)) |
-| **B. Training with Public Illumination Priors** | `irhgp` env + independent LuxDiT env + public weights | `bash scripts/install.sh`, `bash scripts/install_luxdit.sh`, `bash scripts/download_prior_weights.sh`, `python scripts/check_environment.py`, then `bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight` |
-| **C. Training without Illumination Priors** | `irhgp` env only | `bash train.sh --dataset syn4relight --scene air_baloons --data_root /path/to/Synthetic4Relight --no_prior` |
-
-Released pretrained checkpoints (v1.0.0) are available on
-[GitHub Releases](https://github.com/azureovo/IR-HGP/releases/tag/v1.0.0):
-`ir-hgp-ficus.zip`, `ir-hgp-musclecar.zip`, `ir-hgp-toaster.zip`, `ir-hgp-helmet.zip`, with
-`CHECKPOINTS.md` and `SHA256SUMS.txt`. They require only the `irhgp` environment (no LuxDiT); unzip
-into `checkpoints/<object>/` and see [`docs/MODELS.md`](docs/MODELS.md) for the loading commands.
-
-Detailed instructions: [`docs/INSTALLATION.md`](docs/INSTALLATION.md) · prior workflow:
-[`docs/LIGHTING_PRIOR.md`](docs/LIGHTING_PRIOR.md) · troubleshooting:
-[`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) · models/weights:
-[`docs/MODELS.md`](docs/MODELS.md). The original paper's GIFP generative model is not publicly
-released; the public implementation uses the external **LuxDiT** model as the optional public
-illumination prior. LuxDiT is a separate, optional install: rendering/relighting with released
-checkpoints and `--no_prior` training do not require it, and prior-requested training never silently
-falls back to `--no_prior`.
-
 ## Installation
 
 Tested environment: Linux, Python 3.8, PyTorch 2.0.1 with CUDA 11.8, OptiX 7.x, and one NVIDIA
