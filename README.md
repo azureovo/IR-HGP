@@ -62,9 +62,9 @@ checkpoints), and **Synthetic4Relight** and **TensoIR** (benchmark protocol foll
 [IRGS](https://github.com/LogosIntelligenceLab/IRGS)). Complete directory layouts, conversion notes
 and metric definitions are documented in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
-| Dataset | Synthetic4Relight | TensoIR | ReCap RelightObj |
-|---|---|---|---|
-| Official source | [InvRender](https://github.com/zju3dv/InvRender) | [TensoIR](https://github.com/Haian-Jin/TensoIR) / [Zenodo](https://zenodo.org/record/7880113) | [ReCap](https://github.com/jingzhi/ReCap) |
+| <div align="center">Dataset</div> | <div align="center">Synthetic4Relight</div> | <div align="center">TensoIR</div> | <div align="center">ReCap RelightObj</div> |
+|---|:-:|:-:|:-:|
+| <div align="center">Official source</div> | <div align="center">[InvRender](https://github.com/zju3dv/InvRender)</div> | <div align="center">[TensoIR](https://github.com/Haian-Jin/TensoIR) / [Zenodo](https://zenodo.org/record/7880113)</div> | <div align="center">[ReCap](https://github.com/jingzhi/ReCap)</div> |
 
 ### Synthetic4Relight
 
