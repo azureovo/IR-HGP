@@ -15,14 +15,11 @@ PARC is realized by a learnable tone curve with physics-aware photometric losses
 
 ## Installation
 
-Tested environment: Linux, Python 3.8, PyTorch 2.0.1 with CUDA 11.8, OptiX 7.x, and one NVIDIA
-RTX 3090 (24 GB). The public implementation depends on an external checkout of IRGS (pinned commit
-`c484710`); third-party source, CUDA extensions, model weights, and datasets are not redistributed
-in this repository.
-
-Prerequisites: a CUDA-compatible C++ compiler, **CMake >= 3.18**, and a matching **OptiX runtime**
-(`libnvoptix.so.1`, `libnvidia-rtcore.so*`, `nvoptix.bin`; not redistributed here). On multi-GPU
-hosts export `CUDA_VISIBLE_DEVICES` to the desired GPU UUID/id before running.
+Tested on Linux with Python 3.8, PyTorch 2.0.1 (CUDA 11.8), OptiX 7.x, and one NVIDIA RTX 3090
+(24 GB). Requirements: a CUDA C++ compiler, CMake >= 3.18, a matching OptiX runtime
+(`libnvoptix.so.1`, `libnvidia-rtcore.so*`, `nvoptix.bin`), and an external IRGS checkout
+(commit `c484710`). Third-party source, CUDA extensions, model weights and datasets are not
+redistributed here. On multi-GPU hosts, set `CUDA_VISIBLE_DEVICES` as needed.
 
 ```bash
 git clone https://github.com/azureovo/IR-HGP.git
