@@ -323,24 +323,12 @@ licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full te
 - **IRGS** — [LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS) (CVPR 2025):
   2D Gaussian rasterizer, OptiX surfel tracer, Ref-Gaussian geometry stage, and the official IRGS
   baseline.
-- **Ref-Gaussian** — [fudan-zvg/ref-gaussian](https://github.com/fudan-zvg/ref-gaussian): geometry
-  initialization methodology used in the Ref-Gaussian stage.
 - **2D Gaussian Splatting** — [hbb1/2d-gaussian-splatting](https://github.com/hbb1/2d-gaussian-splatting)
   (SIGGRAPH 2024): 2D Gaussian surfel representation and rasterization.
-- **3D Gaussian Splatting** — [graphdeco-inria/gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting)
-  (SIGGRAPH 2023): Gaussian splatting framework and differentiable rasterization.
 - **ReCap** — [jingzhi/ReCap](https://github.com/jingzhi/ReCap) (CVPR 2025) and the RelightObj
   benchmark with its HDR environment maps.
 - **LuxDiT** — [nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT) (weights:
   [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): public illumination prior backend.
-- **CogVideoX** — [zai-org/CogVideo](https://github.com/zai-org/CogVideo) (weights:
-  [THUDM/CogVideoX-5b-I2V](https://huggingface.co/THUDM/CogVideoX-5b-I2V)): image-to-video model used
-  by the external LuxDiT backend.
-- **nvdiffrast** — [NVlabs/nvdiffrast](https://github.com/NVlabs/nvdiffrast): differentiable
-  rasterization utilities.
-- **LPIPS** — [richzhang/PerceptualSimilarity](https://github.com/richzhang/PerceptualSimilarity):
-  perceptual metric used for evaluation.
-- **PyTorch** — [pytorch/pytorch](https://github.com/pytorch/pytorch): deep learning framework.
 
 ## License
 
