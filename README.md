@@ -11,8 +11,8 @@ Official implementation of **IR-HGP: Physically-Aware Gaussian Inverse Rendering
 Tested on Linux with Python 3.8, PyTorch 2.0.1 (CUDA 11.8), OptiX 7.x, and one NVIDIA RTX 3090
 (24 GB). Requirements: a CUDA C++ compiler, CMake >= 3.18, a matching OptiX runtime
 (`libnvoptix.so.1`, `libnvidia-rtcore.so*`, `nvoptix.bin`), and an external IRGS checkout
-(commit `c484710`). Third-party source, CUDA extensions, model weights and datasets are not
-redistributed here. On multi-GPU hosts, set `CUDA_VISIBLE_DEVICES` as needed.
+(commit `c484710`). The IRGS overlay is included. CUDA extensions, model weights and datasets
+are obtained separately. On multi-GPU hosts, set `CUDA_VISIBLE_DEVICES` as needed.
 
 ```bash
 git clone https://github.com/azureovo/IR-HGP.git
@@ -176,6 +176,8 @@ RelightObj.
 ```bash
 bash run_syn4relight.sh
 ```
+
+For Synthetic4Relight, training consists of 50k geometry iterations followed by 15k IRGS warm-up and 5k IR-HGP refinement iterations. Existing Synthetic4Relight checkpoints from the previous trainer can be evaluated with `--backend legacy` (auto-detected by `eval.sh`).
 
 ### TensoIR
 
@@ -343,7 +345,8 @@ licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full te
 ## License
 
 See [`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This
-repository does not redistribute third-party source code, model weights, or datasets; IRGS, 2DGS,
-Ref-Gaussian, ReCap RelightObj, LuxDiT, CogVideoX, and nvdiffrast remain under their respective
-upstream licenses. This code and the released checkpoints are provided for non-commercial academic
-research use only.
+repository does not include model weights or datasets, and third-party components (IRGS, 2DGS,
+Ref-Gaussian, ReCap RelightObj, LuxDiT, CogVideoX, nvdiffrast) remain under their respective
+upstream licenses; the small IRGS-derived overlay under `irhgp/native/irgs_overlay/` is distributed
+under the IRGS license in [`licenses/IRGS_LICENSE.txt`](licenses/IRGS_LICENSE.txt). This code and the
+released checkpoints are provided for non-commercial academic research use only.

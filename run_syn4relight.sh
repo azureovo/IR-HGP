@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command Synthetic4Relight benchmark: train (50k geometry + 20k inverse rendering) then official eval.
+# One-command Synthetic4Relight benchmark: train (50k geometry + 15k IRGS warm-up + 5k IR-HGP refinement) then official eval.
 # Common env overrides: DATA_ROOT OUTPUT_ROOT ENV_ROOT GPU NO_PRIOR SKIP_GEOMETRY SKIP_TRAIN REFGS_CKPT PRIOR_NPZ NUM_SAMPLES MAX_VIEWS.
 # Optional: --dry_run (prints commands/budgets without running anything), --help.
 set -e

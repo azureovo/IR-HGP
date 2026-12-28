@@ -1,7 +1,6 @@
 # Submodules and external components
 
-Third-party source code is not redistributed in this repository. The public implementation depends
-on the upstream **IRGS** repository pinned at commit `c484710`.
+The included IRGS overlay requires an external **IRGS** checkout at commit `c484710`.
 
 ## IRGS checkout
 
@@ -22,7 +21,7 @@ pip install submodules/raytracing
 cd submodules/surfel_tracer
 rm -rf ./build && mkdir build && cd build
 cmake .. && make
-cd ../../
+cd ../../../
 pip install submodules/surfel_tracer
 cd ../..
 ```

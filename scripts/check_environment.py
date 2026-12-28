@@ -27,6 +27,8 @@ REQUIRED_IRHGP_MODULES = [
     "nvdiffrast", "diff_surfel_rasterization", "simple_knn", "surfel_tracer", "scene.light",
     "irhgp", "irhgp.materials.brdf", "irhgp.gaussian_renderer.renderer",
     "irhgp.training.trainer", "irhgp.training.evaluator", "irhgp.illumination.prior",
+    "irhgp.native.compat", "irhgp.native.irgs_runtime", "irhgp.native.trainer",
+    "irhgp.native.evaluator", "irhgp.native.eval_sharded",
 ]
 LUXDIT_MODULES = ["torch", "torchvision", "diffusers", "transformers", "accelerate", "peft", "omegaconf", "cv2", "imageio", "mediapy"]
 
@@ -118,6 +120,18 @@ def check_irhgp(args):
         for f in ("train_refgaussian.py", "submodules/diff-surfel-rasterization", "submodules/simple-knn",
                   "submodules/surfel_tracer", "submodules/raytracing"):
             rep["irgs"][f] = os.path.exists(os.path.join(irgs_root, f))
+        try:
+            from irhgp.native import irgs_runtime as nrt
+            present = {rel for rel, _ in nrt.overlay_files()}
+            need = {"train.py", "arguments/__init__.py", "gaussian_renderer/__init__.py",
+                    "utils/loss_utils.py", "native_ext/runtime.py", "irgs_unified_eval.py",
+                    "highlight_metrics.py"}
+            rep["irgs"]["native_overlay_missing"] = sorted(need - present)
+            if need - present:
+                rep["ok"] = False
+        except Exception as e:
+            rep["irgs"]["native_overlay_error"] = "%s: %s" % (type(e).__name__, str(e)[:160])
+            rep["ok"] = False
         if os.path.isdir(os.path.join(irgs_root, ".git")):
             try:
                 head = subprocess.check_output(["git", "-C", irgs_root, "rev-parse", "HEAD"], text=True).strip()

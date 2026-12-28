@@ -68,6 +68,8 @@ try:
     print("[install] python", sys.version.split()[0], "torch", torch.__version__, "cuda_available", torch.cuda.is_available())
     import scene.light  # noqa: F401
     import irhgp, irhgp.materials.brdf, irhgp.gaussian_renderer.renderer, irhgp.training.trainer, irhgp.training.evaluator
+    import irhgp.native.compat, irhgp.native.irgs_runtime, irhgp.native.trainer, irhgp.native.evaluator, irhgp.native.eval_sharded
+    assert irhgp.native.irgs_runtime.overlay_files(), "native IRGS overlay files are missing"
     print("[install] IRGS extensions + IR-HGP modules import OK; version", irhgp.__version__)
 except Exception as e:
     print("[install] ERROR: import check failed:", type(e).__name__, e, file=sys.stderr)

@@ -95,16 +95,27 @@ def _load_cfg(name):
 
 
 def test_configs():
-    for name in ("tensoir.yaml", "syn4relight.yaml"):
-        cfg = _load_cfg(name)
-        check(name + "_geom_50000", int(cfg["geometry_iterations"]) == 50000)
-        t = cfg["train"]
-        check(name + "_iter_20000", int(t["iterations"]) == 20000)
-        check(name + "_save_list", [int(x) for x in t["save_iterations"]] == [5000, 10000, 15000, 20000])
-        check(name + "_ckpt_list", [int(x) for x in t["checkpoint_iterations"]] == [5000, 10000, 15000, 20000])
-        check(name + "_samples_256", int(t["num_samples"]) == 256)
-        check(name + "_pixels_1024", int(t["train_pixels"]) == 1024)
-        check(name + "_chunk_128", int(t["chunk_pixels"]) == 128)
+    cfg = _load_cfg("syn4relight.yaml")
+    check("syn4_native_geom_50000", int(cfg["geometry_iterations"]) == 50000)
+    check("syn4_native_warmup_15000", int(cfg["warmup_iterations"]) == 15000)
+    check("syn4_native_iter_20000", int(cfg["iterations"]) == 20000)
+    t = cfg["train"]
+    check("syn4_native_envmap_128", int(t["envmap_resolution"]) == 128)
+    check("syn4_native_diffuse_256", int(t["diffuse_sample_num"]) == 256)
+    check("syn4_native_lum_prior", bool(t["prior_luminance_only"]))
+    check("syn4_native_patch_cfg", int(t["patch_every"]) == 5 and int(t["patch_size"]) == 48 and int(t["patch_samples"]) == 24)
+    legacy = _load_cfg("syn4relight_legacy.yaml")
+    check("syn4_legacy_preserved", int(legacy["geometry_iterations"]) == 50000 and int(legacy["train"]["iterations"]) == 20000
+          and [int(x) for x in legacy["train"]["save_iterations"]] == [5000, 10000, 15000, 20000]
+          and [int(x) for x in legacy["train"]["checkpoint_iterations"]] == [5000, 10000, 15000, 20000])
+    cfg_t = _load_cfg("tensoir.yaml")
+    check("tensoir_geom_50000", int(cfg_t["geometry_iterations"]) == 50000)
+    check("tensoir_iter_20000", int(cfg_t["train"]["iterations"]) == 20000)
+    check("tensoir_save_list", [int(x) for x in cfg_t["train"]["save_iterations"]] == [5000, 10000, 15000, 20000])
+    check("tensoir_ckpt_list", [int(x) for x in cfg_t["train"]["checkpoint_iterations"]] == [5000, 10000, 15000, 20000])
+    check("tensoir_samples_256", int(cfg_t["train"]["num_samples"]) == 256)
+    check("tensoir_pixels_1024", int(cfg_t["train"]["train_pixels"]) == 1024)
+    check("tensoir_chunk_128", int(cfg_t["train"]["chunk_pixels"]) == 128)
     d = _load_cfg("default.yaml")
     check("recap_default_preserved_10000", int(d["train"]["iterations"]) == 10000 and int(d["geometry_iterations"]) == 30000)
 

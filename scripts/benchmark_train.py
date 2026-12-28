@@ -61,6 +61,8 @@ def parse_args(argv=None):
                "  bash train.sh --dataset tensoir --scene lego --no_prior\n"
                "  bash train.sh --dataset tensoir --scene all --dry_run",
         formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--backend", choices=["auto", "native", "legacy"], default="auto",
+                    help="backend selection: auto (default: Synthetic4Relight uses the native IRGS-trunk backend; TensoIR/ReCap use legacy), native, legacy")
     ap.add_argument("--dataset", required=True, help="tensoir | syn4relight | recap")
     ap.add_argument("--scene", default="all", help="scene name or 'all' (official scene list per dataset)")
     ap.add_argument("--data_root", default=None, help="official dataset root (directory containing scene folders)")
@@ -68,6 +70,8 @@ def parse_args(argv=None):
     ap.add_argument("--env_root", default=None, help="environment-map root (only used for validation/planning)")
     ap.add_argument("--geometry_iterations", type=int, default=None, help="Ref-Gaussian stage iterations (default 50000 for Syn4/TensoIR, 30000 for ReCap)")
     ap.add_argument("--iterations", type=int, default=None, help="stage-2 inverse rendering iterations (default 20000 for Syn4/TensoIR, 10000 for ReCap)")
+    ap.add_argument("--warmup_iterations", type=int, default=None, help="Synthetic4Relight official IRGS warm-up iterations (default 15000)")
+    ap.add_argument("--start_checkpoint", default=None, help="Synthetic4Relight existing IRGS warm-up checkpoint (skips geometry and warm-up)")
     ap.add_argument("--refgs_ckpt", default=None, help="existing Ref-Gaussian geometry checkpoint to load explicitly")
     ap.add_argument("--prior_npz", default=None, help="existing fused public-prior .npz")
     ap.add_argument("--no_prior", action="store_true", help="explicitly run without the public illumination prior")
@@ -346,10 +350,42 @@ def main(argv=None):
     if len(scenes) > 1 and (a.refgs_ckpt or a.prior_npz):
         raise SystemExit("[train] error: --refgs_ckpt/--prior_npz are only allowed with a single --scene")
     spec = bd.dataset_spec(dataset)
+    backend = getattr(a, "backend", "auto")
+    if dataset != "syn4relight" and backend == "native":
+        raise SystemExit("[train] error: --backend native is only supported for Synthetic4Relight; TensoIR/ReCap use the existing backend")
+    selected_backend = "native" if (dataset == "syn4relight" and backend in ("auto", "native")) else "legacy"
+    if selected_backend == "native":
+        env, irgs_root = _child_env(a, repo_root)
+        print(f"[train] dataset={dataset} scenes={scenes} output_root={output_root} backend=native "
+              f"CUDA_VISIBLE_DEVICES={env.get('CUDA_VISIBLE_DEVICES')}", flush=True)
+        from irhgp.native.trainer import run_native_training
+        rc_all = 0
+        for scene in scenes:
+            try:
+                rc_all = run_native_training(a, dataset, scene, repo_root, output_root, env, irgs_root) or rc_all
+            except Exception as e:
+                if a.dry_run:
+                    print(f"[dry-run] WARNING: could not fully plan {dataset}/{scene}: {e}")
+                else:
+                    print(f"[train] ERROR {dataset}/{scene}: {e}", file=sys.stderr, flush=True)
+                    rc_all = 1
+                    break
+        if a.dry_run:
+            print("[dry-run] completed; nothing was executed and no GPU was used.")
+        return rc_all
+    if dataset == "syn4relight":
+        from irhgp.native import compat as native_compat
+        for scene in scenes:
+            mdir = os.path.join(output_root, dataset, scene, spec["stage2_dir"])
+            if native_compat.model_dir_has_native(mdir):
+                raise SystemExit("[train] error: found native IR-HGP Synthetic4Relight checkpoint under %s; "
+                                 "use --backend native or choose a different --output_root to avoid mixing outputs." % mdir)
     if a.config:
         config_path = os.path.abspath(a.config)
     elif dataset == "recap":
         config_path = os.path.join(repo_root, "configs", "default.yaml")
+    elif dataset == "syn4relight":
+        config_path = os.path.join(repo_root, "configs", "syn4relight_legacy.yaml")
     else:
         config_path = os.path.join(repo_root, "configs", f"{dataset}.yaml")
     if not os.path.isfile(config_path):
@@ -358,7 +394,7 @@ def main(argv=None):
     geom_iter = int(a.geometry_iterations or cfg.get("geometry_iterations", spec["geometry_iterations"]))
     iters = int(a.iterations or cfg.get("train", {}).get("iterations", spec["iterations"]))
     env, irgs_root = _child_env(a, repo_root)
-    print(f"[train] dataset={dataset} scenes={scenes} output_root={output_root} "
+    print(f"[train] dataset={dataset} scenes={scenes} output_root={output_root} backend=legacy "
           f"budget=geometry:{geom_iter} + stage2:{iters} CUDA_VISIBLE_DEVICES={env.get('CUDA_VISIBLE_DEVICES')}",
           flush=True)
     rc_all = 0

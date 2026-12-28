@@ -35,6 +35,8 @@ def parse_args(argv=None):
                "  bash eval.sh --dataset tensoir --scene lego --iteration 20000\n"
                "  bash eval.sh --dataset tensoir --scene all --dry_run",
         formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--backend", choices=["auto", "native", "legacy"], default="auto",
+                    help="backend selection: auto (default: native when a native Synthetic4Relight model is present, legacy when a legacy model is auto-detected; TensoIR/ReCap use legacy), native, legacy")
     ap.add_argument("--dataset", required=True, help="tensoir | syn4relight | recap")
     ap.add_argument("--scene", default="all", help="scene name or all")
     ap.add_argument("--data_root", default=None, help="official dataset root")
@@ -654,10 +656,12 @@ def _dry_run_scene(a, dataset, scene, repo_root, output_root, env, irgs_root):
     print(f"  iteration={iteration} tasks={a.tasks} num_samples={a.num_samples} chunk_pixels={a.chunk_pixels}")
     print(f"  albedo_rescale={rescale} (official per-scene default={official_mode}; 0=unaligned raw also reported)")
     print(f"  output_dir={out_dir}")
-    cmd = [sys.executable, os.path.join(repo_root, "scripts", "benchmark_eval.py"),
-           "--dataset", dataset, "--scene", scene, "--iteration", str(iteration),
-           "--num_samples", str(a.num_samples), "--albedo_rescale", str(rescale),
-           "--tasks"] + a.tasks + ["--chunk_pixels", str(a.chunk_pixels)]
+    cmd = [sys.executable, os.path.join(repo_root, "scripts", "benchmark_eval.py")]
+    if dataset == "syn4relight":
+        cmd += ["--backend", "legacy"]
+    cmd += ["--dataset", dataset, "--scene", scene, "--iteration", str(iteration),
+            "--num_samples", str(a.num_samples), "--albedo_rescale", str(rescale),
+            "--tasks"] + a.tasks + ["--chunk_pixels", str(a.chunk_pixels)]
     if a.data_root:
         cmd += ["--data_root", a.data_root]
     if a.env_root:
@@ -690,7 +694,78 @@ def main(argv=None):
     repo_root = bd.repo_root_from_script()
     output_root = os.path.abspath(a.output_root or os.path.join(repo_root, "outputs", "benchmark_update"))
     env, irgs_root = _child_env(a, repo_root)
-    print(f"[eval] dataset={dataset} scenes={scenes} output_root={output_root} "
+    backend = getattr(a, "backend", "auto")
+    if dataset != "syn4relight" and backend == "native":
+        raise SystemExit("[eval] error: --backend native is only supported for Synthetic4Relight; TensoIR/ReCap use the existing evaluator")
+    selected_backend = "legacy"
+    if dataset == "syn4relight":
+        from irhgp.native import compat as native_compat
+        if backend == "native":
+            selected_backend = "native"
+        elif backend == "legacy":
+            selected_backend = "legacy"
+        else:
+            formats = []
+            for sc in scenes:
+                mdl = _model_dir(dataset, sc, output_root)
+                it = int(a.iteration) if a.iteration is not None else int(bd.dataset_spec(dataset)["iterations"])
+                fmt = native_compat.detect_model_format(mdl, it)
+                if native_compat.model_dir_has_native(mdl):
+                    fmt = "native" if fmt not in ("native", "ambiguous") else fmt
+                if native_compat.model_dir_has_legacy(mdl):
+                    fmt = "legacy" if fmt not in ("legacy", "ambiguous") else fmt
+                formats.append(fmt)
+            has_legacy = any(f == "legacy" for f in formats)
+            has_native = any(f == "native" for f in formats)
+            has_amb = any(f == "ambiguous" for f in formats)
+            if has_amb or (has_legacy and has_native):
+                raise SystemExit("[eval] error: mixed/ambiguous legacy and native Synthetic4Relight models under %s; "
+                                 "specify --backend legacy or --backend native" % output_root)
+            if has_legacy:
+                selected_backend = "legacy"
+                print("[eval] auto-detected legacy IR-HGP Synthetic4Relight checkpoint -> using legacy evaluator "
+                      "(--backend legacy)", flush=True)
+            else:
+                selected_backend = "native"
+        if selected_backend == "native":
+            print(f"[eval] dataset={dataset} scenes={scenes} output_root={output_root} backend=native "
+                  f"CUDA_VISIBLE_DEVICES={env.get('CUDA_VISIBLE_DEVICES')}", flush=True)
+            from irhgp.native.evaluator import run_native_evaluation
+            if a.dry_run:
+                for scene in scenes:
+                    try:
+                        run_native_evaluation(a, dataset, scene, repo_root, output_root, env, irgs_root)
+                    except Exception as e:
+                        print(f"[dry-run] WARNING: could not fully plan {dataset}/{scene}: {e}")
+                print("[dry-run] completed; evaluation was not executed and no GPU was used.")
+                return 0
+            all_rows = []
+            rc = 0
+            for scene in scenes:
+                try:
+                    all_rows.extend(run_native_evaluation(a, dataset, scene, repo_root, output_root, env, irgs_root))
+                except Exception as e:
+                    print(f"[eval] ERROR {dataset}/{scene}: {e}", file=sys.stderr, flush=True)
+                    rc = 1
+                    break
+            if rc == 0 and len(scenes) > 1:
+                agg_dir = os.path.join(output_root, dataset, "eval_official_summary")
+                os.makedirs(agg_dir, exist_ok=True)
+                _write_csv(os.path.join(agg_dir, "summary.csv"), all_rows)
+                _write_json(os.path.join(agg_dir, "summary.json"), {
+                    "dataset": dataset, "scenes": scenes, "backend": "native",
+                    "num_samples": a.num_samples,
+                    "iteration": a.iteration if a.iteration is not None else bd.dataset_spec(dataset)["iterations"],
+                    "rows": all_rows})
+                print(f"[eval] aggregate summary -> {agg_dir}/summary.csv", flush=True)
+            return rc
+        # legacy Auto/forced: refuse to load native models with the legacy evaluator.
+        for sc in scenes:
+            mdl = _model_dir(dataset, sc, output_root)
+            if native_compat.model_dir_has_native(mdl):
+                raise SystemExit("[eval] error: found native IR-HGP Synthetic4Relight checkpoint under %s; "
+                                 "use --backend native or choose a different --output_root to avoid mixing outputs." % mdl)
+    print(f"[eval] dataset={dataset} scenes={scenes} output_root={output_root} backend=legacy "
           f"CUDA_VISIBLE_DEVICES={env.get('CUDA_VISIBLE_DEVICES')}", flush=True)
     if a.dry_run:
         for scene in scenes:
