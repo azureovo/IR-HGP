@@ -55,30 +55,49 @@ def main():
         for e in res["errors"]:
             print("  - " + e, flush=True)
     out = os.path.abspath(a.output)
-    os.makedirs(out, exist_ok=True)
     inp = os.path.join(out, "input")
-    os.makedirs(inp, exist_ok=True)
-    files = sorted(f for f in os.listdir(a.images)
-                   if f.lower().endswith((".png", ".jpg", ".jpeg", ".exr", ".hdr")))
-    if not files:
-        raise SystemExit("[prior] ERROR: no input images found in " + a.images)
-    for f in files:
-        dst = os.path.join(inp, f)
-        src = os.path.abspath(os.path.join(a.images, f))
-        if src != os.path.abspath(dst):
-            if os.path.lexists(dst):
-                os.remove(dst)
-            os.symlink(src, dst)
+    if a.dry_run:
+        if os.path.isdir(a.images):
+            files = sorted(f for f in os.listdir(a.images)
+                           if f.lower().endswith((".png", ".jpg", ".jpeg", ".exr", ".hdr")))
+        else:
+            files = []
+        if not files:
+            print("[prior] dry-run note: input directory missing or has no images: %s "
+                  "(runtime will require 4-8 training views)" % a.images, flush=True)
+        print("[prior] dry-run input images:", a.images, "-> runtime input:", inp, flush=True)
+        print("[prior] dry-run output dir:", out, flush=True)
+        print("[prior] dry-run input images found:", len(files), flush=True)
+    else:
+        if not os.path.isdir(a.images):
+            raise SystemExit("[prior] ERROR: input image directory not found: " + a.images)
+        files = sorted(f for f in os.listdir(a.images)
+                       if f.lower().endswith((".png", ".jpg", ".jpeg", ".exr", ".hdr")))
+        if not files:
+            raise SystemExit("[prior] ERROR: no input images found in " + a.images)
+        os.makedirs(out, exist_ok=True)
+        os.makedirs(inp, exist_ok=True)
+        for f in files:
+            dst = os.path.join(inp, f)
+            src = os.path.abspath(os.path.join(a.images, f))
+            if src != os.path.abspath(dst):
+                if os.path.lexists(dst):
+                    os.remove(dst)
+                os.symlink(src, dst)
 
     cfg_src = os.path.join(repo, "configs", "luxdit_base.yaml")
     cfg_path = os.path.join(out, "luxdit_base_local.yaml")
-    if os.path.isfile(cfg_src):
+    if a.dry_run:
+        if not os.path.isfile(cfg_src):
+            cfg_path = cfg_src
+        print("[prior] dry-run config (not written; generated at runtime):", cfg_path, flush=True)
+    elif os.path.isfile(cfg_src):
         txt = open(cfg_src).read()
         txt = txt.replace("THUDM/CogVideoX-5b-I2V", os.path.abspath(cog_dir))
         txt = txt.replace("zai-org/CogVideoX-5b-I2V", os.path.abspath(cog_dir))
         open(cfg_path, "w").write(txt)
     else:
-        cfg_path = cfg_src  # dry-run with missing checkout
+        cfg_path = cfg_src  # missing LuxDiT checkout config
 
     cmd1 = [python, "inference_luxdit.py", "--config", cfg_path,
             "--transformer_path", image_dir,
@@ -94,6 +113,7 @@ def main():
     print("[prior] running:", " ".join(cmd1))
     if a.dry_run:
         print("[prior] hdr merge:", " ".join(cmd2))
+        print("[prior] dry-run only: no directories/files/symlinks created; GPU inference is not launched", flush=True)
         return
 
     env = os.environ.copy()

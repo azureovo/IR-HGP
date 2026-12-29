@@ -69,14 +69,19 @@ if ! "$PY" -c "import torch, torchvision" >/dev/null 2>&1; then
   fi
 fi
 REQ_TMP="$(mktemp)"
+CONSTRAINTS_TMP="$(mktemp)"
+trap 'rm -f "$REQ_TMP" "$CONSTRAINTS_TMP"' EXIT
 if [ "$WITH_GRADIO" = "1" ]; then
   cp "$REPO/requirements.txt" "$REQ_TMP"
 else
   grep -v -E '^[[:space:]]*gradio([[:space:]]|==|$)' "$REPO/requirements.txt" > "$REQ_TMP" || true
 fi
-echo "[luxdit-install] installing LuxDiT requirements (gradio=$WITH_GRADIO)"
-"$PY" -m pip install -r "$REQ_TMP"
-rm -f "$REQ_TMP"
+cat > "$CONSTRAINTS_TMP" <<'EOF'
+opencv-python==4.11.0.86
+OpenEXR==3.4.9
+EOF
+echo "[luxdit-install] installing LuxDiT requirements (gradio=$WITH_GRADIO; pinned opencv-python==4.11.0.86, OpenEXR==3.4.9)"
+"$PY" -m pip install -c "$CONSTRAINTS_TMP" -r "$REQ_TMP"
 echo "[luxdit-install] verifying imports"
 "$PY" - <<'PY'
 import torch, diffusers, transformers, accelerate, peft, omegaconf, cv2, imageio, mediapy
