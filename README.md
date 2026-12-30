@@ -8,11 +8,12 @@ Official implementation of **IR-HGP: Physically-Aware Gaussian Inverse Rendering
 
 ## Installation
 
-Tested on Linux with Python 3.8, PyTorch 2.0.1 (CUDA 11.8), OptiX 7.x, and one NVIDIA RTX 3090
-(24 GB). Requirements: a CUDA C++ compiler, CMake >= 3.18, a matching OptiX runtime
-(`libnvoptix.so.1`, `libnvidia-rtcore.so*`, `nvoptix.bin`), and an external IRGS checkout
-(commit `c484710`). The IRGS overlay is included. CUDA extensions, model weights and datasets
-are obtained separately. On multi-GPU hosts, set `CUDA_VISIBLE_DEVICES` as needed.
+Tested on Linux with Python 3.8, PyTorch 2.0.1, CUDA 11.8, OptiX 7.x, and an NVIDIA RTX 3090
+(24 GB). A CUDA C++ compiler and CMake ≥ 3.18 are required. The IRGS overlay is included; an
+external IRGS checkout (commit `c484710`), a matching OptiX runtime (`libnvoptix.so.1`,
+`libnvidia-rtcore.so*`, `nvoptix.bin`), and nvdiffrast 0.3.1 are also needed. CUDA extensions,
+model weights and datasets are obtained separately. On multi-GPU hosts, set `CUDA_VISIBLE_DEVICES`
+as needed.
 
 ```bash
 git clone https://github.com/azureovo/IR-HGP.git
@@ -21,7 +22,14 @@ cd IR-HGP
 # 1. Main Python environment (Python 3.8, PyTorch 2.0.1, CUDA 11.8)
 conda env create -f environment.yml
 conda activate irhgp
+```
 
+Building the CUDA and OptiX dependencies below is a required installation step:
+
+<details>
+<summary>Build CUDA and OptiX dependencies</summary>
+
+```bash
 # 2. Pinned IRGS checkout (rasterizer, OptiX tracer, Ref-Gaussian stage)
 git clone https://github.com/LogosIntelligenceLab/IRGS.git submodules/IRGS
 cd submodules/IRGS && git checkout c484710c17de48b0ee0097135a01b96aaf917d7f && cd ../..
@@ -50,16 +58,16 @@ export PYTHONPATH=$IRGS_ROOT:$PWD
 bash scripts/install.sh --check
 ```
 
+</details>
+
 If `libnvoptix.so.1` is unavailable, install a matching OptiX runtime and add its directory to
 `LD_LIBRARY_PATH`; `scripts/install.sh` and `scripts/check_environment.py` preflight this and print
-an actionable error. See [`submodules/README.md`](submodules/README.md) for the upstream IRGS build
+an actionable error. See [`submodules/README.md`](submodules/README.md) for the upstream build
 reference.
 
 ## Dataset Preparation
 
-Three benchmarks are supported: **ReCap RelightObj** (the protocol used for the released
-checkpoints), and **Synthetic4Relight** and **TensoIR** (following
-[IRGS](https://github.com/LogosIntelligenceLab/IRGS)).
+IR-HGP supports Synthetic4Relight, TensoIR, and ReCap RelightObj.
 
 | <div align="center">Dataset</div> | <div align="center">Synthetic4Relight</div> | <div align="center">TensoIR</div> | <div align="center">ReCap RelightObj</div> |
 |---|:-:|:-:|:-:|
@@ -177,7 +185,7 @@ RelightObj.
 bash run_syn4relight.sh
 ```
 
-For Synthetic4Relight, training consists of 50k geometry iterations followed by 15k IRGS warm-up and 5k IR-HGP refinement iterations. Existing Synthetic4Relight checkpoints from the previous trainer can be evaluated with `--backend legacy` (auto-detected by `eval.sh`).
+For Synthetic4Relight, IR-HGP performs 50k iterations of geometry optimization, followed by 15k iterations of inverse rendering and 5k iterations of prior-guided refinement. Existing Synthetic4Relight checkpoints from the previous trainer can be evaluated with `--backend legacy` (auto-detected by `eval.sh`).
 
 ### TensoIR
 
@@ -283,7 +291,7 @@ python evaluate.py -m outputs/helmet/irhgp_10k \
 
 `evaluate.py` reports PSNR, SSIM, VGG LPIPS, foreground PSNR/MAE, top-5% highlight MAE, and
 environment log-luminance correlation/MSE/energy ratio. The multi-object benchmark compares IR-HGP
-with the official IRGS baseline using 20 fixed test views, NVS on fireplace, relighting on
+against the IRGS baseline using 20 fixed test views, NVS on fireplace, relighting on
 courtyard/forest/snow/sunset, and 128/256 environment samples:
 
 ```bash
@@ -316,25 +324,17 @@ diagnostics, environment maps and videos can be generated with
 
 ## Acknowledgements
 
-This implementation builds on the following open-source projects, models, and datasets. If you use
-this code or the released checkpoints, please also cite the corresponding papers and follow their
-licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full terms).
+If you use this code or the released checkpoints, please also cite the corresponding papers and follow their licenses (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the full terms).
 
-- **IRGS** — [LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS) (CVPR 2025):
-  2D Gaussian rasterizer, OptiX surfel tracer, Ref-Gaussian geometry stage, and the official IRGS
-  baseline.
-- **2D Gaussian Splatting** — [hbb1/2d-gaussian-splatting](https://github.com/hbb1/2d-gaussian-splatting)
-  (SIGGRAPH 2024): 2D Gaussian surfel representation and rasterization.
-- **ReCap** — [jingzhi/ReCap](https://github.com/jingzhi/ReCap) (CVPR 2025) and the RelightObj
-  benchmark with its HDR environment maps.
-- **LuxDiT** — [nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT) (weights:
-  [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): public illumination prior backend.
+- **IRGS** — [LogosIntelligenceLab/IRGS](https://github.com/LogosIntelligenceLab/IRGS) (CVPR 2025): our implementation builds upon IRGS, whose inverse rendering optimizer is used during the warm-up stage; it also provides the 2D Gaussian rasterizer, OptiX surfel tracer, and Ref-Gaussian geometry stage.
+- **Ref-Gaussian** — [fudan-zvg/ref-gaussian](https://github.com/fudan-zvg/ref-gaussian): geometry initialization methodology used in the Ref-Gaussian stage.
+- **2D Gaussian Splatting** — [hbb1/2d-gaussian-splatting](https://github.com/hbb1/2d-gaussian-splatting) (SIGGRAPH 2024): 2D Gaussian surfel representation and rasterization.
+- **3D Gaussian Splatting** — [graphdeco-inria/gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting) (SIGGRAPH 2023): Gaussian splatting framework and differentiable rasterization.
+- **ReCap** — [jingzhi/ReCap](https://github.com/jingzhi/ReCap) (CVPR 2025): RelightObj benchmark and HDR environment maps.
+- **LuxDiT** — [nv-tlabs/LuxDiT](https://github.com/nv-tlabs/LuxDiT) (weights: [nvidia/LuxDiT](https://huggingface.co/nvidia/LuxDiT)): public illumination prior backend.
+- **CogVideoX** — [zai-org/CogVideo](https://github.com/zai-org/CogVideo) (weights: [THUDM/CogVideoX-5b-I2V](https://huggingface.co/THUDM/CogVideoX-5b-I2V)): image-to-video model used by the external LuxDiT backend.
 
 ## License
 
-See [`LICENSE.md`](LICENSE.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This
-repository does not include model weights or datasets, and third-party components (IRGS, 2DGS,
-Ref-Gaussian, ReCap RelightObj, LuxDiT, CogVideoX, nvdiffrast) remain under their respective
-upstream licenses; the small IRGS-derived overlay under `irhgp/native/irgs_overlay/` is distributed
-under the IRGS license in [`licenses/IRGS_LICENSE.txt`](licenses/IRGS_LICENSE.txt). This code and the
-released checkpoints are provided for non-commercial academic research use only.
+This project is intended for non-commercial academic research. Please refer to [LICENSE](LICENSE.md),
+[Third-Party Notices](THIRD_PARTY_NOTICES.md), and the upstream [IRGS license](licenses/IRGS_LICENSE.txt) for licensing details.
