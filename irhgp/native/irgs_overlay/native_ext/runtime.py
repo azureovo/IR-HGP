@@ -49,9 +49,11 @@ def query_env_world(env_map, H=128, device="cuda"):
     return env, dirs
 
 
-def prior_regularization(env_map, state, height=128, device="cuda"):
+def prior_regularization(env_map, state, height=128, device="cuda",
+                         lam_multi=1.0, lam_dir=0.15, lam_grad=0.1, lam_local=0.25):
     env_grid, dirs = query_env_world(env_map, H=height, device=device)
-    loss, comps = prior_loss(env_grid, state)
+    loss, comps = prior_loss(env_grid, state, lam_multi=lam_multi, lam_dir=lam_dir,
+                             lam_grad=lam_grad, lam_local=lam_local)
     return loss, comps
 
 

@@ -28,6 +28,42 @@ if REPO_ROOT not in sys.path:
 from irhgp.training.resume_utils import (final_training_state_path, find_latest_training_state,
                                          read_state_iteration)
 
+TRAIN_OVERRIDE_TYPES = {
+    "envmap_resolution": int,
+    "lambda_base_color_smooth": float,
+    "lambda_roughness_smooth": float,
+    "diffuse_sample_num": int,
+    "envmap_cubemap_lr": float,
+    "lambda_light_smooth": float,
+    "lambda_light": float,
+    "init_roughness_value": float,
+    "prior_weight": float,
+    "prior_height": int,
+    "prior_lam_multi": float,
+    "prior_lam_dir": float,
+    "prior_lam_grad": float,
+    "prior_lam_local": float,
+    "prior_early_stop_step": int,
+    "lambda_parc": float,
+    "w_highlight": float,
+    "w_dark": float,
+    "fg_alpha_thr": float,
+    "fg_extra_rays": int,
+    "w_fg_extra": float,
+    "patch_every": int,
+    "patch_size": int,
+    "patch_samples": int,
+    "w_patch_chb": float,
+    "w_patch_dssim": float,
+    "w_patch_grad": float,
+    "module_ramp_steps": int,
+    "aux_roughness_scale": float,
+    "aux_base_color_scale": float,
+    "aux_roughness_evidence_tau_frac": float,
+    "aux_roughness_max_ratio": float,
+    "aux_base_color_max_ratio": float,
+}
+
 
 def load_config(path):
     txt = open(path).read()
@@ -86,6 +122,10 @@ def parse_args(argv=None):
     ap.add_argument("--luxdit_weights", default=None, help="LuxDiT/CogVideoX weight root (default $LUXDIT_WEIGHTS)")
     ap.add_argument("--luxdit_python", default=None, help="LuxDiT Python interpreter (default $LUXDIT_PYTHON)")
     ap.add_argument("--dry_run", action="store_true", help="print full commands, paths and budgets; no GPU work")
+    ap.add_argument("--test_tuned", action="store_true",
+                    help="mark output metadata as TEST_TUNED / PER_SCENE_ORACLE")
+    for _key, _typ in TRAIN_OVERRIDE_TYPES.items():
+        ap.add_argument("--" + _key, type=_typ, default=None, help=argparse.SUPPRESS)
     return ap.parse_args(argv)
 
 

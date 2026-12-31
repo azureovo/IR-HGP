@@ -161,6 +161,11 @@ class OptimizationParams(ParamGroup):
         self.prior_npz = ""
         self.prior_weight = 0.05
         self.prior_height = 128
+        self.prior_lam_multi = 1.0
+        self.prior_lam_dir = 0.15
+        self.prior_lam_grad = 0.10
+        self.prior_lam_local = 0.25
+        self.prior_early_stop_step = 0
         self.prior_chroma_neutral = True
         self.prior_luminance_only = True
         self.use_parc = False
@@ -169,6 +174,10 @@ class OptimizationParams(ParamGroup):
         self.w_highlight = 0.25
         self.w_dark = 0.25
         self.skip_train_eval = False
+        self.test_tuned = False
+        self.config_fingerprint = ""
+        self.config_label = ""
+        self.refinement_start_step = 15000
         self.warmup_final_step = False  # step once at the final warm-up iteration so standalone warm-up checkpoints match a longer run's intermediate state
         self.use_fg_sampling = False
         self.fg_alpha_thr = 0.5

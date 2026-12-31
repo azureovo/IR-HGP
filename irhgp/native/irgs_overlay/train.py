@@ -60,6 +60,10 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         (model_params, _) = torch.load(checkpoint_refgs, weights_only=False)
         gaussians.restore_from_refgs(model_params, opt)
 
+    for _g in gaussians.optimizer.param_groups:
+        if _g.get("name") == "env":
+            _g["lr"] = float(opt.envmap_cubemap_lr)
+
     gaussians.build_bvh()
 
     if scene.light_rotate:
@@ -68,14 +72,27 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
 
     # ---- Incremental IR-HGP Native modules (all OFF by default -> native IRGS) ----
     from native_ext.runtime import load_native_prior, prior_regularization, attach_hvd
+    refinement_start_iter = int(getattr(opt, "refinement_start_step", 15000))
+    if refinement_start_iter < 0:
+        refinement_start_iter = int(first_iter)
+    config_label = str(getattr(opt, "config_label", "")) or (
+        "TEST_TUNED / PER_SCENE_ORACLE" if bool(getattr(opt, "test_tuned", False)) else "DEFAULT_FAIR_CONFIG")
     modules_meta = {
         "use_hvd": bool(opt.use_hvd), "use_prior": bool(opt.use_prior),
         "use_parc": bool(opt.use_parc), "use_fg_sampling": bool(opt.use_fg_sampling),
         "use_patch": bool(opt.use_patch), "module_ramp_steps": int(opt.module_ramp_steps),
         "prior_npz": opt.prior_npz if opt.use_prior else None,
         "prior_weight": float(opt.prior_weight), "lambda_parc": float(opt.lambda_parc),
+        "prior_height": int(opt.prior_height),
+        "prior_lam_multi": float(getattr(opt, "prior_lam_multi", 1.0)),
+        "prior_lam_dir": float(getattr(opt, "prior_lam_dir", 0.15)),
+        "prior_lam_grad": float(getattr(opt, "prior_lam_grad", 0.10)),
+        "prior_lam_local": float(getattr(opt, "prior_lam_local", 0.25)),
+        "prior_early_stop_step": int(getattr(opt, "prior_early_stop_step", 0)),
+        "envmap_cubemap_lr": float(opt.envmap_cubemap_lr),
         "patch_every": int(opt.patch_every), "patch_size": int(opt.patch_size),
         "patch_samples": int(opt.patch_samples),
+        "w_patch_chb": float(opt.w_patch_chb), "w_patch_dssim": float(opt.w_patch_dssim),
         "fg_extra_rays": int(opt.fg_extra_rays), "w_fg_extra": float(opt.w_fg_extra),
         "aux_roughness_scale": float(opt.aux_roughness_scale),
         "aux_base_color_scale": float(opt.aux_base_color_scale),
@@ -83,6 +100,12 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         "aux_roughness_max_ratio": float(opt.aux_roughness_max_ratio),
         "aux_base_color_max_ratio": float(opt.aux_base_color_max_ratio),
         "prior_luminance_only": True,
+        "test_tuned": bool(getattr(opt, "test_tuned", False)),
+        "config_label": config_label,
+        "config_source": config_label,
+        "oracle_label": config_label,
+        "config_fingerprint": str(getattr(opt, "config_fingerprint", "")),
+        "refinement_start_step": int(refinement_start_iter),
         "env_rotation": IRGS_ENV_ROTATION,
         "light_rotate": bool(scene.light_rotate),
         "warmup_final_step": bool(getattr(opt, "warmup_final_step", False)),
@@ -122,7 +145,6 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
     psnr_test = 0
 
     progress_bar = tqdm(range(first_iter, opt.iterations), desc="Training progress")
-    ramp_base_iter = int(first_iter)
     first_iter += 1
     iteration = first_iter
     base_diffuse_samples = int(pipe.diffuse_sample_num)
@@ -139,7 +161,7 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
 
         # gaussians.update_learning_rate(iteration)
 
-        module_ramp = min(1.0, max(0.0, float(iteration - ramp_base_iter) / max(1.0, float(opt.module_ramp_steps))))
+        module_ramp = min(1.0, max(0.0, float(iteration - refinement_start_iter) / max(1.0, float(opt.module_ramp_steps))))
         opt._module_alpha = module_ramp
         gaussians._hvd_alpha = module_ramp if opt.use_hvd else 0.0
         is_patch_iter = bool(opt.use_patch and int(opt.patch_every) > 0 and
@@ -183,9 +205,16 @@ def training(dataset, opt, pipe, testing_iterations, saving_iterations, checkpoi
         base_loss, aux_loss, tb_dict = calculate_loss2(viewpoint_cam, gaussians, render_pkg, opt, iteration,
                                                        patch_pkg=patch_pkg, fg_pkg=fg_pkg)
         loss_prior_val = float("nan")
-        if prior_state is not None and opt.use_prior and module_ramp > 0.0:
-            loss_prior, prior_comps = prior_regularization(gaussians.get_envmap, prior_state,
-                                                           height=int(opt.prior_height))
+        prior_early = int(getattr(opt, "prior_early_stop_step", 0))
+        prior_active = (prior_state is not None and opt.use_prior and module_ramp > 0.0 and
+                        (prior_early <= 0 or (iteration - refinement_start_iter) <= prior_early))
+        if prior_active:
+            loss_prior, prior_comps = prior_regularization(
+                gaussians.get_envmap, prior_state, height=int(opt.prior_height),
+                lam_multi=float(getattr(opt, "prior_lam_multi", 1.0)),
+                lam_dir=float(getattr(opt, "prior_lam_dir", 0.15)),
+                lam_grad=float(getattr(opt, "prior_lam_grad", 0.10)),
+                lam_local=float(getattr(opt, "prior_lam_local", 0.25)))
             prior_term = float(opt.prior_weight) * module_ramp * loss_prior
             aux_loss = prior_term if aux_loss is None else aux_loss + prior_term
             tb_dict["loss_prior"] = float(loss_prior.detach().item())

@@ -6,6 +6,7 @@ through an isolated runtime directory (irgs_runtime.ensure_readonly_runtime).  T
 inherits the full IRGS optimizer/Adam state and runs the exact algorithm used for the released
 Synthetic4Relight results.
 """
+import hashlib
 import json
 import os
 import shlex
@@ -22,6 +23,167 @@ if REPO_ROOT not in sys.path:
 import benchmark_data as bd
 import benchmark_prior as bp
 from irhgp.native import compat, irgs_runtime
+
+TRAIN_OVERRIDE_KEYS = (
+    "envmap_resolution", "lambda_base_color_smooth", "lambda_roughness_smooth",
+    "diffuse_sample_num", "envmap_cubemap_lr", "lambda_light_smooth", "lambda_light",
+    "init_roughness_value", "prior_weight", "prior_height", "prior_lam_multi",
+    "prior_lam_dir", "prior_lam_grad", "prior_lam_local", "prior_early_stop_step",
+    "lambda_parc", "w_highlight", "w_dark", "fg_alpha_thr", "fg_extra_rays",
+    "w_fg_extra", "patch_every", "patch_size", "patch_samples", "w_patch_chb",
+    "w_patch_dssim", "w_patch_grad", "module_ramp_steps", "aux_roughness_scale",
+    "aux_base_color_scale", "aux_roughness_evidence_tau_frac", "aux_roughness_max_ratio",
+    "aux_base_color_max_ratio",
+)
+
+TRAIN_DEFAULTS = {
+    "envmap_resolution": 128,
+    "lambda_base_color_smooth": 2.0,
+    "lambda_roughness_smooth": 2.0,
+    "diffuse_sample_num": 256,
+    "envmap_cubemap_lr": 0.01,
+    "lambda_light_smooth": 0.0005,
+    "init_roughness_value": 0.6,
+    "prior_weight": 0.05,
+    "prior_height": 128,
+    "prior_lam_multi": 1.0,
+    "prior_lam_dir": 0.15,
+    "prior_lam_grad": 0.10,
+    "prior_lam_local": 0.25,
+    "prior_early_stop_step": 0,
+    "lambda_parc": 0.1,
+    "w_highlight": 0.25,
+    "w_dark": 0.25,
+    "fg_alpha_thr": 0.5,
+    "fg_extra_rays": 128,
+    "w_fg_extra": 1.0,
+    "patch_every": 5,
+    "patch_size": 48,
+    "patch_samples": 24,
+    "w_patch_chb": 0.25,
+    "w_patch_dssim": 0.15,
+    "w_patch_grad": 0.15,
+    "module_ramp_steps": 500,
+    "aux_roughness_scale": 0.1,
+    "aux_base_color_scale": 0.25,
+    "aux_roughness_evidence_tau_frac": 0.05,
+    "aux_roughness_max_ratio": 0.08,
+    "aux_base_color_max_ratio": 0.2,
+}
+CONFIG_MARKER_NAME = ".irhgp_train_config.json"
+
+
+def _effective_train_config(cfg, scene, overrides=None):
+    t = dict(cfg.get("train", {}))
+    if overrides:
+        t.update(overrides)
+    eff = {}
+    for k in TRAIN_OVERRIDE_KEYS:
+        if k == "lambda_light":
+            eff[k] = float(t.get("lambda_light", _lambda_light(cfg, scene)))
+        else:
+            eff[k] = t.get(k, TRAIN_DEFAULTS[k])
+    eff["aux_material_conflict_projection"] = bool(t.get("aux_material_conflict_projection", True))
+    eff["prior_luminance_only"] = bool(t.get("prior_luminance_only", True))
+    return eff
+
+
+def _prior_descriptor(path):
+    if not path:
+        return None
+    ap = os.path.abspath(path)
+    sha = None
+    if os.path.isfile(ap):
+        h = hashlib.sha256()
+        with open(ap, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        sha = h.hexdigest()
+    return {"path": ap, "sha256": sha}
+
+
+def _config_label(test_tuned, train_overrides, cfg, scene):
+    if test_tuned:
+        return "TEST_TUNED / PER_SCENE_ORACLE"
+    base = _effective_train_config(cfg, scene, None)
+    eff = _effective_train_config(cfg, scene, train_overrides)
+    return "DEFAULT_FAIR_CONFIG" if eff == base else "CUSTOM_CONFIG"
+
+
+def _config_fingerprint(dataset, scene, cfg, overrides, geom_iter, warmup_iter, final_iter, prior_npz, test_tuned):
+    payload = {
+        "dataset": dataset,
+        "scene": scene,
+        "backend": "native",
+        "geometry_iterations": int(geom_iter),
+        "warmup_iterations": int(warmup_iter),
+        "iterations": int(final_iter),
+        "train": _effective_train_config(cfg, scene, overrides),
+        "prior": _prior_descriptor(prior_npz),
+        "test_tuned": bool(test_tuned),
+    }
+    blob = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
+def _existing_config_fingerprint(model_dir):
+    mp = os.path.join(model_dir, CONFIG_MARKER_NAME)
+    if os.path.isfile(mp):
+        try:
+            return json.load(open(mp)).get("config_fingerprint")
+        except Exception:
+            return None
+    nm = os.path.join(model_dir, "native_modules.json")
+    if os.path.isfile(nm):
+        try:
+            return json.load(open(nm)).get("config_fingerprint")
+        except Exception:
+            return None
+    return None
+
+
+def _model_dir_has_training_artifacts(model_dir):
+    if not os.path.isdir(model_dir):
+        return False
+    for name in ("native_modules.json", "cfg_args", "cmd.txt"):
+        if os.path.isfile(os.path.join(model_dir, name)):
+            return True
+    try:
+        for name in os.listdir(model_dir):
+            if name.startswith("chkpnt") and name.endswith(".pth"):
+                return True
+    except OSError:
+        return False
+    pcroot = os.path.join(model_dir, "point_cloud")
+    if os.path.isdir(pcroot):
+        for dp, dn, fn in os.walk(pcroot):
+            if "point_cloud.ply" in fn:
+                return True
+    return False
+
+
+def _write_config_marker(model_dir, fingerprint, config_label, test_tuned, effective_train):
+    os.makedirs(model_dir, exist_ok=True)
+    obj = {
+        "version": 1,
+        "config_fingerprint": fingerprint,
+        "config_label": config_label,
+        "test_tuned": bool(test_tuned),
+        "train": effective_train,
+    }
+    with open(os.path.join(model_dir, CONFIG_MARKER_NAME), "w") as f:
+        json.dump(obj, f, indent=1, sort_keys=True)
+
+
+def _config_identity_args(test_tuned=False, config_fingerprint="", config_label=""):
+    cmd = []
+    if test_tuned:
+        cmd.append("--test_tuned")
+    if config_fingerprint:
+        cmd += ["--config_fingerprint", str(config_fingerprint)]
+    if config_label:
+        cmd += ["--config_label", str(config_label)]
+    return cmd
 
 
 def load_config(path):
@@ -44,8 +206,11 @@ def _lambda_light(cfg, scene):
     return float(table)
 
 
-def _base_irgs_args(cfg, scene):
-    t = cfg.get("train", {})
+def _base_irgs_args(cfg, scene, overrides=None):
+    t = dict(cfg.get("train", {}))
+    if overrides:
+        t.update(overrides)
+    lam_light = overrides.get("lambda_light") if overrides and "lambda_light" in overrides else _lambda_light(cfg, scene)
     return [
         "--envmap_resolution", str(t.get("envmap_resolution", 128)),
         "--lambda_base_color_smooth", str(t.get("lambda_base_color_smooth", 2)),
@@ -54,7 +219,7 @@ def _base_irgs_args(cfg, scene):
         "--envmap_cubemap_lr", str(t.get("envmap_cubemap_lr", 0.01)),
         "--lambda_light_smooth", str(t.get("lambda_light_smooth", 0.0005)),
         "--init_roughness_value", str(t.get("init_roughness_value", 0.6)),
-        "--lambda_light", str(_lambda_light(cfg, scene)),
+        "--lambda_light", str(lam_light),
         "--train_ray",
     ]
 
@@ -65,16 +230,21 @@ def _stage1_cmd(source, refgs_dir, geom_iter):
             "--iterations", str(int(geom_iter)), "--checkpoint_iterations", str(int(geom_iter))]
 
 
-def _warmup_cmd(source, warmup_dir, refgs_ckpt, warmup_iter, cfg, scene):
-    return ([sys.executable, "train.py", "-s", source, "-m", warmup_dir, "--eval",
-             "--iterations", str(int(warmup_iter)), "--start_checkpoint_refgs", refgs_ckpt]
-            + _base_irgs_args(cfg, scene)
-            + ["--warmup_final_step", "--skip_train_eval"])
+def _warmup_cmd(source, warmup_dir, refgs_ckpt, warmup_iter, cfg, scene, test_tuned=False,
+                config_fingerprint="", config_label=""):
+    cmd = ([sys.executable, "train.py", "-s", source, "-m", warmup_dir, "--eval",
+            "--iterations", str(int(warmup_iter)), "--start_checkpoint_refgs", refgs_ckpt]
+           + _base_irgs_args(cfg, scene)
+           + ["--warmup_final_step", "--skip_train_eval"]
+           + _config_identity_args(test_tuned, config_fingerprint, config_label))
+    return cmd
 
 
-def refinement_args(cfg, scene, prior_npz):
+def refinement_args(cfg, scene, prior_npz, overrides=None):
     """Exact IR-HGP refinement flags for Synthetic4Relight (also used by validation helpers)."""
-    t = cfg.get("train", {})
+    t = dict(cfg.get("train", {}))
+    if overrides:
+        t.update(overrides)
     cmd = [
         "--use_hvd",
         "--use_parc", "--lambda_parc", str(t.get("lambda_parc", 0.1)),
@@ -103,15 +273,25 @@ def refinement_args(cfg, scene, prior_npz):
         cmd += ["--use_prior", "--prior_npz", prior_npz,
                 "--prior_weight", str(t.get("prior_weight", 0.05)),
                 "--prior_height", str(t.get("prior_height", 128)),
+                "--prior_lam_multi", str(t.get("prior_lam_multi", 1.0)),
+                "--prior_lam_dir", str(t.get("prior_lam_dir", 0.15)),
+                "--prior_lam_grad", str(t.get("prior_lam_grad", 0.10)),
+                "--prior_lam_local", str(t.get("prior_lam_local", 0.25)),
+                "--prior_early_stop_step", str(t.get("prior_early_stop_step", 0)),
                 "--prior_luminance_only"]
     return cmd
 
 
-def _refinement_cmd(source, model_dir, start_checkpoint, cfg, scene, prior_npz, final_iter):
+def _refinement_cmd(source, model_dir, start_checkpoint, cfg, scene, prior_npz, final_iter,
+                    overrides=None, test_tuned=False, refinement_start_step=None,
+                    config_fingerprint="", config_label=""):
     cmd = [sys.executable, "train.py", "-s", source, "-m", model_dir, "--eval",
            "--iterations", str(int(final_iter)), "--start_checkpoint", start_checkpoint]
-    cmd += _base_irgs_args(cfg, scene)
-    cmd += refinement_args(cfg, scene, prior_npz)
+    if refinement_start_step is not None:
+        cmd += ["--refinement_start_step", str(int(refinement_start_step))]
+    cmd += _base_irgs_args(cfg, scene, overrides=overrides)
+    cmd += refinement_args(cfg, scene, prior_npz, overrides=overrides)
+    cmd += _config_identity_args(test_tuned, config_fingerprint, config_label)
     return cmd
 
 def _resolve_prior(a, dataset, scene, output_root):
@@ -225,6 +405,12 @@ def run_native_training(a, dataset, scene, repo_root, output_root, env, irgs_roo
 
     runtime_root = irgs_runtime.runtime_root_for(output_root)
     env_child = irgs_runtime.child_env(runtime_root, repo_root, env, gpu=getattr(a, "gpu", None))
+    train_overrides = {k: getattr(a, k, None) for k in TRAIN_OVERRIDE_KEYS if getattr(a, k, None) is not None}
+    test_tuned = bool(getattr(a, "test_tuned", False))
+    config_label = _config_label(test_tuned, train_overrides, cfg, scene)
+    config_fingerprint = _config_fingerprint(dataset, scene, cfg, train_overrides,
+                                             geom_iter, warmup_iter, final_iter, prior_npz, test_tuned)
+    effective_train = _effective_train_config(cfg, scene, train_overrides)
 
     # Build the stage plan.
     stage1_cmd = None
@@ -243,11 +429,32 @@ def run_native_training(a, dataset, scene, repo_root, output_root, env, irgs_roo
             stage1_cmd = _stage1_cmd(stage1_source, refgs_dir, geom_iter)
         warmup_ckpt = os.path.join(warmup_dir, "chkpnt%d.pth" % warmup_iter)
         if not os.path.isfile(warmup_ckpt) or a.dry_run:
-            warmup_cmd = _warmup_cmd(source, warmup_dir, refgs_ckpt, warmup_iter, cfg, scene)
+            warmup_cmd = _warmup_cmd(source, warmup_dir, refgs_ckpt, warmup_iter, cfg, scene,
+                                     test_tuned=test_tuned, config_fingerprint=config_fingerprint,
+                                     config_label=config_label)
         start_refine = warmup_ckpt
         start_note = "official IRGS warm-up checkpoint"
 
-    refine_cmd = _refinement_cmd(source, model_dir, start_refine, cfg, scene, prior_npz, final_iter)
+    refine_cmd = _refinement_cmd(source, model_dir, start_refine, cfg, scene, prior_npz, final_iter,
+                                 overrides=train_overrides, test_tuned=test_tuned,
+                                 refinement_start_step=warmup_iter,
+                                 config_fingerprint=config_fingerprint, config_label=config_label)
+
+    existing_fp = _existing_config_fingerprint(model_dir)
+    has_artifacts = _model_dir_has_training_artifacts(model_dir)
+    conflict_msg = None
+    if existing_fp is not None and existing_fp != config_fingerprint:
+        conflict_msg = ("model directory %s was created with a different training config fingerprint "
+                        "(%s != %s); refusing to reuse or overwrite. Use a different --output_root."
+                        % (model_dir, existing_fp, config_fingerprint))
+    elif existing_fp is None and has_artifacts:
+        conflict_msg = ("model directory %s contains training artifacts without a config fingerprint; "
+                        "refusing to reuse or overwrite. Use a different --output_root." % model_dir)
+    if conflict_msg:
+        if a.dry_run:
+            print("[dry-run] WARNING:", conflict_msg, flush=True)
+        else:
+            raise RuntimeError(conflict_msg)
 
     if a.dry_run:
         print("=" * 78)
@@ -284,6 +491,8 @@ def run_native_training(a, dataset, scene, repo_root, output_root, env, irgs_roo
         print("  refgs_dir=%s" % refgs_dir)
         print("  warmup_dir=%s" % warmup_dir)
         print("  model_dir=%s" % model_dir)
+        print("  test_tuned=%s train_overrides=%s" % (test_tuned, train_overrides))
+        print("  config_label=%s config_fingerprint=%s" % (config_label, config_fingerprint))
         print("  refine_start=%s (%s)" % (start_refine, start_note))
         if stage1_cmd:
             print("  stage1_cmd (cwd=%s, CUDA_VISIBLE_DEVICES=%s):" % (runtime_root, env_child.get("CUDA_VISIBLE_DEVICES")))
@@ -300,7 +509,8 @@ def run_native_training(a, dataset, scene, repo_root, output_root, env, irgs_roo
         print("  expected_final_checkpoint=%s" % expected_pc)
         return 0
 
-    if os.path.isfile(expected_pc) and os.path.isfile(expected_ckpt) and not resume_ckpt:
+    _write_config_marker(model_dir, config_fingerprint, config_label, test_tuned, effective_train)
+    if os.path.isfile(expected_pc) and os.path.isfile(expected_ckpt):
         print("[irhgp-native] %s/%s already complete: %s" % (dataset, scene, expected_pc), flush=True)
         return 0
 
